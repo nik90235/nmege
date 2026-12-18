@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>НМ ЕГЭ — Архитектура знаний</title>
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon2.png">
+    <link rel="apple-touch-icon" href="icon2.png">
+    <meta name="theme-color" content="#2368EE">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --blue: #2368EE;
+            --blue-dark: #184EC0;
+            --blue-soft: #EBF1FE;
+            --orange: #EE6023;
+            --orange-dark: #D14E16;
+            --orange-soft: #FDF0EA;
+            --text: #1E1E1E;
+            --text-muted: #64748B;
+            --bg: #F2F4F7;
+            --surface: #FFFFFF;
+            --border: #E2E8F0;
+            --radius-lg: 20px;
+            --radius-md: 16px;
+            --shadow-sm: 0 4px 16px rgba(30, 30, 30, 0.04);
+            --shadow-hover: 0 12px 28px rgba(35, 104, 238, 0.12);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Manrope', -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* --- БОКОВАЯ ПАНЕЛЬ --- */
+        .sidebar {
+            width: 260px;
+            background-color: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 100;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 8px 28px 8px;
+            text-decoration: none;
+        }
+        .brand-logo-img {
+            width: 44px;
+            height: 44px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        .brand-info { display: flex; flex-direction: column; }
+        .brand-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+        }
+        .brand-sub {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 14px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .nav-item svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            flex-shrink: 0;
+        }
+        .nav-item:hover {
+            background-color: var(--bg);
+            color: var(--text);
+        }
+        .nav-item.active {
+            background-color: var(--blue-soft);
+            color: var(--blue);
+            font-weight: 700;
+        }
+
+        .sidebar-slogan {
+            margin-top: auto;
+            padding: 14px;
+            background: var(--bg);
+            border-radius: 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+        .sidebar-slogan strong {
+            display: block;
+            color: var(--blue);
+            font-size: 13px;
+            font-weight: 800;
+            margin-bottom: 2px;
+        }
+
+        /* --- ОСНОВНОЙ КОНТЕНТ --- */
+        .main-wrapper {
+            margin-left: 260px;
+            flex-grow: 1;
+            padding: 28px 44px 48px;
+            width: calc(100% - 260px);
+            max-width: 1360px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .user-panel {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--surface);
+            padding: 6px 8px 6px 16px;
+            border-radius: 30px;
+            border: 1px solid var(--border);
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: var(--shadow-sm);
+        }
+        .user-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--blue);
+            color: #FFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .logout-btn {
+            background: var(--orange-soft);
+            border: none;
+            color: var(--orange);
+            padding: 6px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            transition: background 0.2s, color 0.2s;
+        }
+        .logout-btn:hover {
+            background: var(--orange);
+            color: #FFF;
+        }
+
+        /* --- HERO-БАННЕР --- */
+        .hero-banner {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 32px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .hero-text { flex: 1; min-width: 0; }
+        .hero-eyebrow {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--orange);
+            background: var(--orange-soft);
+            padding: 4px 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .hero-text h1 {
+            font-size: 30px;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 6px;
+            letter-spacing: -0.02em;
+        }
+        .hero-text p {
+            font-size: 15px;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+
+        .cubes-row-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: fit-content;
+            margin-bottom: 18px;
+            padding: 4px 0;
+        }
+        .cubes-line {
+            position: absolute;
+            top: 50%;
+            left: 16px;
+            right: 16px;
+            height: 2px;
+            background: var(--border);
+            z-index: 1;
+            transform: translateY(-50%);
+        }
+        .cubes-list {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            position: relative;
+            z-index: 2;
+        }
+        .iso-cube {
+            width: 42px;
+            height: 46px;
+            display: block;
+            filter: drop-shadow(0 6px 10px rgba(35, 104, 238, 0.12));
+        }
+
+        .progress-block {
+            max-width: 420px;
+            width: 100%;
+        }
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 10px;
+            background: var(--bg);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--blue) 0%, #4C87F5 100%);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .hero-illustration {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .structure-svg {
+            width: 190px;
+            height: 190px;
+        }
+
+        /* --- ФОКУС-БЛОК «СЕЙЧАС В РАБОТЕ» (3 КАРТОЧКИ) --- */
+        .section-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .section-header {
+            font-size: 21px;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.02em;
+        }
+        .section-sub {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .focus-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .focus-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.22s ease;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+        }
+        .focus-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--blue);
+            box-shadow: var(--shadow-hover);
+        }
+        .focus-card[data-accent="orange"]:hover {
+            border-color: var(--orange);
+            box-shadow: 0 12px 28px rgba(238, 96, 35, 0.12);
+        }
+
+        .focus-badge-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .focus-role {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 5px 10px;
+            border-radius: 7px;
+            background: var(--blue-soft);
+            color: var(--blue);
+        }
+        .focus-card[data-accent="orange"] .focus-role {
+            background: var(--orange-soft);
+            color: var(--orange);
+        }
+        .focus-task-num {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+        .focus-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+        .focus-desc {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 20px;
+            flex-grow: 1;
+        }
+        .focus-cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--blue);
+            padding-top: 14px;
+            border-top: 1px solid #F1F5F9;
+        }
+        .focus-card[data-accent="orange"] .focus-cta {
+            color: var(--orange);
+        }
+
+        .focus-card.locked {
+            opacity: 0.6;
+            pointer-events: none;
+            background: #F8FAFC;
+        }
+
+        /* --- СЛОВО ДНЯ --- */
+        .word-card {
+            background: linear-gradient(125deg, #2368EE 0%, #1B4FD1 100%);
+            color: #FFFFFF;
+            padding: 20px 26px;
+            border-radius: var(--radius-md);
+            box-shadow: 0 10px 24px rgba(35, 104, 238, 0.16);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .word-tag {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            opacity: 0.85;
+            margin-bottom: 4px;
+        }
+        .word-main { font-size: 22px; font-weight: 800; margin-bottom: 3px; }
+        .word-sub { font-size: 14px; opacity: 0.92; line-height: 1.4; }
+        .stress {
+            color: #FFD166;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+        .word-action {
+            background: rgba(255, 255, 255, 0.16);
+            color: #FFF;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .word-action:hover { background: rgba(255, 255, 255, 0.28); }
+
+        /* --- КАТАЛОГИ ВО ВКЛАДКАХ --- */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 18px;
+        }
+        .catalog-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.2s ease;
+        }
+        .catalog-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--blue);
+            box-shadow: var(--shadow-hover);
+        }
+        .catalog-card[data-accent="orange"]:hover {
+            border-color: var(--orange);
+        }
+        .catalog-card.locked {
+            opacity: 0.6;
+            pointer-events: none;
+            background: #F8FAFC;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* --- ЛОГИН --- */
+        .auth-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(30, 30, 30, 0.55);
+            backdrop-filter: blur(6px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        .auth-box {
+            background: var(--surface);
+            padding: 36px 32px;
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 390px;
+            box-shadow: 0 24px 48px rgba(0,0,0,0.16);
+            text-align: center;
+        }
+        .auth-box h2 { font-size: 24px; margin-bottom: 6px; font-weight: 800; }
+        .auth-box p { font-size: 14px; color: var(--text-muted); margin-bottom: 22px; }
+        .auth-box input {
+            width: 100%;
+            padding: 13px 16px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+        .auth-box input:focus { border-color: var(--blue); }
+        .auth-box button {
+            width: 100%;
+            padding: 13px;
+            background: var(--blue);
+            color: #FFF;
+            border: none;
+            border-radius: 12px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        .auth-error { color: var(--orange); font-size: 13px; margin-top: 12px; font-weight: 700; display: none; }
+
+        @media (max-width: 1080px) {
+            .focus-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 960px) {
+            .sidebar { width: 78px; padding: 20px 10px; }
+            .brand-info, .nav-item span, .sidebar-slogan { display: none; }
+            .brand-logo { justify-content: center; padding: 0 0 24px 0; }
+            .nav-item { justify-content: center; }
+            .main-wrapper { margin-left: 78px; width: calc(100% - 78px); padding: 20px; }
+            .hero-banner { flex-direction: column; text-align: center; }
+            .hero-illustration { display: none; }
+            .cubes-row-container, .progress-block { margin-left: auto; margin-right: auto; }
+        }
+        @media (max-width: 600px) {
+            .sidebar {
+                top: auto; bottom: 0; left: 0; right: 0;
+                width: 100%; height: 66px; flex-direction: row;
+                padding: 8px; border-right: none; border-top: 1px solid var(--border);
+            }
+            .brand-logo { display: none; }
+            .nav-menu { flex-direction: row; justify-content: space-around; align-items: center; }
+            .nav-item { padding: 10px; }
+            .main-wrapper { margin-left: 0; width: 100%; padding: 16px 16px 86px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="authOverlay" class="auth-overlay" style="display: none;">
+        <div class="auth-box">
+            <h2>НМ ЕГЭ</h2>
+            <p>Архитектура знаний. Вход в систему</p>
+            <input type="text" id="loginInput" placeholder="Логин">
+            <input type="password" id="passInput" placeholder="Пароль">
+            <button onclick="handleLogin()" id="loginBtn">Войти</button>
+            <div id="authError" class="auth-error"></div>
+        </div>
+    </div>
+
+    <aside class="sidebar">
+        <a href="#" class="brand-logo" onclick="switchTab('main', document.querySelector('.nav-item')); return false;">
+            <img src="icon2.png" alt="Логотип НМ" class="brand-logo-img">
+            <div class="brand-info">
+                <span class="brand-title">НМ ЕГЭ</span>
+                <span class="brand-sub">Архитектура знаний</span>
+            </div>
+        </a>
+
+        <nav class="nav-menu">
+            <a class="nav-item active" onclick="switchTab('main', this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                <span>Главная</span>
+            </a>
+            <a class="nav-item" onclick="switchTab('theory', this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+                <span>Теория и словари</span>
+            </a>
+            <a class="nav-item" onclick="switchTab('trainers', this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                <span>Тренажёры</span>
+            </a>
+            <a class="nav-item" onclick="switchTab('homework', this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                <span>Домашки</span>
+            </a>
+            <a class="nav-item" onclick="switchTab('stats', this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <span>Статистика</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-slogan">
+            <strong>Не зубри. Собирай.</strong>
+            Каждый модуль — шаг к прочной системе на 100 баллов.
+        </div>
+    </aside>
+
+    <main class="main-wrapper">
+
+        <div class="top-bar">
+            <div id="userPanel" class="user-panel" style="display: none;">
+                <span class="user-avatar" id="userAvatar">У</span>
+                <span><b id="studentNameDisplay">...</b></span>
+                <button class="logout-btn" onclick="logout()">Выйти</button>
+            </div>
+        </div>
+
+        <!-- ГЛАВНАЯ -->
+        <div id="tab-main" class="tab-content active">
+
+            <div class="hero-banner">
+                <div class="hero-text">
+                    <span class="hero-eyebrow">Фокус на сегодня</span>
+                    <h1>Привет, <span id="welcomeName">Ученик</span>!</h1>
+                    <p>Ничего лишнего — только то, что нужно пройти прямо сейчас.</p>
+
+                    <div class="cubes-row-container">
+                        <div class="cubes-line"></div>
+                        <div class="cubes-list" id="progressCubes"></div>
+                    </div>
+
+                    <div class="progress-block">
+                        <div class="progress-header">
+                            <span>Открыто модулей</span>
+                            <span id="progressText">0%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="progressBar"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hero-illustration">
+                    <svg class="structure-svg" viewBox="0 0 200 200">
+                        <g transform="translate(30, 90)">
+                            <polygon points="30,3 60,18 30,33 0,18" fill="#4C87F5"/>
+                            <polygon points="0,18 30,33 30,63 0,48" fill="#184EC0"/>
+                            <polygon points="30,33 60,18 60,48 30,63" fill="#2368EE"/>
+                        </g>
+                        <g transform="translate(60, 105)">
+                            <polygon points="30,3 60,18 30,33 0,18" fill="#F4824E"/>
+                            <polygon points="0,18 30,33 30,63 0,48" fill="#D14E16"/>
+                            <polygon points="30,33 60,18 60,48 30,63" fill="#EE6023"/>
+                        </g>
+                        <g transform="translate(120, 75)">
+                            <polygon points="30,3 60,18 30,33 0,18" fill="#F4824E"/>
+                            <polygon points="0,18 30,33 30,63 0,48" fill="#D14E16"/>
+                            <polygon points="30,33 60,18 60,48 30,63" fill="#EE6023"/>
+                        </g>
+                        <g transform="translate(90, 30)">
+                            <polygon points="30,3 60,18 30,33 0,18" fill="#4C87F5"/>
+                            <polygon points="0,18 30,33 30,63 0,48" fill="#184EC0"/>
+                            <polygon points="30,33 60,18 60,48 30,63" fill="#2368EE"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- ТОЛЬКО 3 АКТУАЛЬНЫЕ КАРТОЧКИ -->
+            <div class="section-top">
+                <h2 class="section-header">Сейчас в работе</h2>
+                <span class="section-sub">Остальные материалы — в боковом меню</span>
+            </div>
+
+            <div class="focus-grid" id="focusGrid"></div>
+
+            <!-- СЛОВО ДНЯ -->
+            <div class="word-card">
+                <div>
+                    <div class="word-tag">Слово дня — ФИПИ</div>
+                    <div class="word-main" id="dailyWord">Загрузка...</div>
+                    <div class="word-sub" id="dailyWordDesc">Изучаем нормы каждый день.</div>
+                </div>
+                <a href="udareniya/" class="word-action">В тренажёр →</a>
+            </div>
+        </div>
+
+        <!-- ВКЛАДКА: ТЕОРИЯ И СЛОВАРИ -->
+        <div id="tab-theory" class="tab-content">
+            <div class="section-top" style="margin-bottom: 20px;">
+                <h2 class="section-header">Теория и словари по номерам ЕГЭ</h2>
+                <span class="section-sub">Справочники и правила перед практикой</span>
+            </div>
+            <div class="cards-grid" id="theoryGrid"></div>
+        </div>
+
+        <!-- ВКЛАДКА: ТРЕНАЖЁРЫ -->
+        <div id="tab-trainers" class="tab-content">
+            <div class="section-top" style="margin-bottom: 20px;">
+                <h2 class="section-header">Тренажёры</h2>
+                <span class="section-sub">Отработка заданий без давления</span>
+            </div>
+            <div class="cards-grid" id="trainersGrid"></div>
+        </div>
+
+        <!-- ВКЛАДКА: ДОМАШНИЕ ЗАДАНИЯ -->
+        <div id="tab-homework" class="tab-content">
+            <div class="section-top" style="margin-bottom: 20px;">
+                <h2 class="section-header">Домашние задания</h2>
+                <span class="section-sub">Тесты с отправкой результатов на проверку</span>
+            </div>
+            <div class="cards-grid" id="homeworkGrid"></div>
+        </div>
+
+        <!-- ВКЛАДКА: СТАТИСТИКА -->
+        <div id="tab-stats" class="tab-content">
+            <h2 class="section-header" style="margin-bottom: 12px;">Статистика</h2>
+            <p style="color: var(--text-muted);">Прогресс по заданиям ЕГЭ и результаты сданных работ.</p>
+        </div>
+
+    </main>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzPsb3knfU17cfeA1Zw2X56s7Up3Um9kZ_B8VarEP59FfNaAKAWBFTsK8TFSMEyCkyH/exec';
+
+        // Единый реестр всех модулей (добавляй новые сюда по мере роста платформы)
+        const MODULES = [
+            { folder: 'udareniya-dict', slot: 'theory', role: 'Изучить теорию', task: 'Задание 4', name: 'Словарь ударений', desc: 'Все орфоэпические нормы ФИПИ с подсказками и примерами.', cta: 'Открыть словарь', accent: 'blue', href: 'udareniya-dict/' },
+            { folder: 'paronyms-dict', slot: 'theory', role: 'Изучить теорию', task: 'Задание 5', name: 'Словарь паронимов', desc: 'Разбор лексических пар, оттенков значений и сочетаемости.', cta: 'Открыть словарь', accent: 'blue', href: 'paronyms-dict/' },
+
+            { folder: 'udareniya', slot: 'trainer', role: 'Отработать навык', task: 'Задание 4', name: 'Тренажёр ударений', desc: 'Практика постановки ударений в словах из банка ФИПИ.', cta: 'Запустить тренажёр', accent: 'orange', href: 'udareniya/' },
+            { folder: 'paronyms-test', slot: 'trainer', role: 'Отработать навык', task: 'Задание 5', name: 'Тренажёр паронимов', desc: 'Выбор правильного парониму в контексте задания.', cta: 'Запустить тренажёр', accent: 'orange', href: 'paronyms-test/' },
+
+            { folder: 'task_4', slot: 'homework', role: 'Сдать домашку', task: 'Задание 4', name: 'ДЗ: Ударения', desc: '10 экзаменационных задач с отправкой результата.', cta: 'Перейти к ДЗ', accent: 'orange', href: 'task_4/' },
+            { folder: 'task_5', slot: 'homework', role: 'Сдать домашку', task: 'Задание 5', name: 'ДЗ: Паронимы', desc: '10 задач на выбор паронимов с отправкой результата.', cta: 'Перейти к ДЗ', accent: 'orange', href: 'task_5/' },
+            { folder: 'task_6', slot: 'homework', role: 'Сдать домашку', task: 'Задание 6', name: 'ДЗ: Лексика', desc: '10 задач на исключение и замену слов.', cta: 'Перейти к ДЗ', accent: 'orange', href: 'task_6/' },
+            { folder: 'task_7', slot: 'homework', role: 'Сдать домашку', task: 'Задание 7', name: 'ДЗ: Морфология', desc: '10 задач на образование нормативных форм слов.', cta: 'Перейти к ДЗ', accent: 'orange', href: 'task_7/' },
+            { folder: 'kul_rechi', slot: 'homework', role: 'Контрольный срез', task: 'Задания 4–7', name: 'Зачёт: Культура речи', desc: 'Итоговая работа по блоку орфоэпии, лексики и норм.', cta: 'Начать зачёт', accent: 'blue', href: 'kul_rechi/' }
+        ];
+
+        const DAILY_WORDS = [
+            { word: 'аэроп<span class="stress">О</span>рты', desc: 'Ударение неподвижное, на «О» во всех формах: аэропОрт, аэропОрты, аэропОртов.' },
+            { word: 'б<span class="stress">А</span>нты', desc: 'Ударение неподвижное на первый слог: бАнт, бАнты, бАнтов, бАнтам.' },
+            { word: 'б<span class="stress">О</span>роду', desc: 'Форма винительного падежа единственного числа: бОроду (но бородА).' },
+            { word: 'бухг<span class="stress">А</span>лтеров', desc: 'Ударение на вторую «А»: бухгалтЕрия, бухгАлтер, бухгАлтеров.' },
+            { word: 'вероиспов<span class="stress">Е</span>дание', desc: 'Ударение падает на суффикс «-вед-»: вероисповЕдание.' },
+            { word: 'водопров<span class="stress">О</span>д', desc: 'В словах с корнем «-вод-» ударение падает на «О».' },
+            { word: 'св<span class="stress">Ё</span>кла', desc: 'Буква «Ё» всегда ударная: свЁкла.' },
+            { word: 'т<span class="stress">О</span>рты', desc: 'Ударение фиксированное: тОрт, тОрты, тОртов, тОртам.' }
+        ];
+
+        let currentPermissions = null;
+        let currentFocusConfig = null;
+
+        function isUnlocked(folder) {
+            if (!currentPermissions) return true;
+            return currentPermissions[folder] !== false;
+        }
+
+        function pickFocusModule(slot, explicitFolder) {
+            if (explicitFolder) {
+                const found = MODULES.find(m => m.folder === explicitFolder);
+                if (found) return found;
+            }
+            const candidates = MODULES.filter(m => m.slot === slot);
+            return candidates.find(m => isUnlocked(m.folder)) || candidates[0];
+        }
+
+        function renderFocusCards() {
+            const focus = currentFocusConfig || {};
+            const items = [
+                pickFocusModule('theory', focus.theory),
+                pickFocusModule('trainer', focus.trainer),
+                pickFocusModule('homework', focus.homework)
+            ];
+
+            document.getElementById('focusGrid').innerHTML = items.map(m => {
+                const locked = !isUnlocked(m.folder);
+                return `
+                    <a href="${m.href}" data-folder="${m.folder}" data-accent="${m.accent}" class="focus-card ${locked ? 'locked' : ''}">
+                        <div class="focus-badge-row">
+                            <span class="focus-role">${m.role}</span>
+                            <span class="focus-task-num">${m.task} ${locked ? '🔒' : ''}</span>
+                        </div>
+                        <div class="focus-title">${m.name}</div>
+                        <div class="focus-desc">${m.desc}</div>
+                        <div class="focus-cta">
+                            <span>${locked ? 'Доступ закрыт' : m.cta}</span>
+                            <span>→</span>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+        }
+
+        function renderCatalogs() {
+            const map = {
+                theory: document.getElementById('theoryGrid'),
+                trainer: document.getElementById('trainersGrid'),
+                homework: document.getElementById('homeworkGrid')
+            };
+
+            ['theory', 'trainer', 'homework'].forEach(slot => {
+                const list = MODULES.filter(m => m.slot === slot);
+                map[slot].innerHTML = list.map(m => {
+                    const locked = !isUnlocked(m.folder);
+                    return `
+                        <a href="${m.href}" data-folder="${m.folder}" data-accent="${m.accent}" class="catalog-card ${locked ? 'locked' : ''}">
+                            <div class="focus-badge-row">
+                                <span class="focus-role">${m.task}</span>
+                                <span class="focus-task-num">${locked ? '🔒' : ''}</span>
+                            </div>
+                            <div class="focus-title" style="font-size: 16px;">${m.name}</div>
+                            <div class="focus-desc" style="margin-bottom: 14px;">${m.desc}</div>
+                            <div class="focus-cta" style="padding-top: 10px;">
+                                <span>${locked ? 'Закрыто' : m.cta}</span>
+                                <span>→</span>
+                            </div>
+                        </a>
+                    `;
+                }).join('');
+            });
+        }
+
+        function renderProgressCubes(percent) {
+            const container = document.getElementById('progressCubes');
+            const totalCubes = 5;
+            const filledCount = Math.round((percent / 100) * totalCubes);
+            let html = '';
+
+            for (let i = 0; i < totalCubes; i++) {
+                if (i < filledCount) {
+                    const isBlue = i < 3;
+                    html += `<svg class="iso-cube" viewBox="0 0 100 115">
+                        <polygon points="50,5 90,28 50,51 10,28" fill="${isBlue ? '#4C87F5' : '#F4824E'}"/>
+                        <polygon points="10,28 50,51 50,97 10,74" fill="${isBlue ? '#184EC0' : '#D14E16'}"/>
+                        <polygon points="50,51 90,28 90,74 50,97" fill="${isBlue ? '#2368EE' : '#EE6023'}"/>
+                    </svg>`;
+                } else {
+                    html += `<svg class="iso-cube" viewBox="0 0 100 115">
+                        <polygon points="50,5 90,28 50,51 10,28" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3" stroke-dasharray="5,4"/>
+                        <polygon points="10,28 50,51 50,97 10,74" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="3" stroke-dasharray="5,4"/>
+                        <polygon points="50,51 90,28 90,74 50,97" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="3" stroke-dasharray="5,4"/>
+                    </svg>`;
+                }
+            }
+            container.innerHTML = html;
+        }
+
+        function updateProgress() {
+            const total = MODULES.length;
+            const unlocked = MODULES.filter(m => isUnlocked(m.folder)).length;
+            const percent = total > 0 ? Math.round((unlocked / total) * 100) : 0;
+
+            document.getElementById('progressText').innerText = percent + '%';
+            document.getElementById('progressBar').style.width = percent + '%';
+            renderProgressCubes(percent);
+        }
+
+        function applySessionState(data) {
+            currentPermissions = data.permissions || null;
+            currentFocusConfig = data.currentFocus || null;
+
+            updateProgress();
+            renderFocusCards();
+            renderCatalogs();
+        }
+
+        function switchTab(tabName, element) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            if (element) element.classList.add('active');
+        }
+
+        function displayDailyWord() {
+            const now = new Date();
+            const msk = new Date(now.toLocaleDateString('en-US', { timeZone: 'Europe/Moscow' }));
+            const dayId = msk.getFullYear() * 10000 + (msk.getMonth() + 1) * 100 + msk.getDate();
+            const item = DAILY_WORDS[dayId % DAILY_WORDS.length];
+
+            document.getElementById('dailyWord').innerHTML = item.word;
+            document.getElementById('dailyWordDesc').innerHTML = item.desc;
+        }
+
+        async function handleLogin() {
+            const login = document.getElementById('loginInput').value;
+            const pass = document.getElementById('passInput').value;
+            const errorDiv = document.getElementById('authError');
+            const btn = document.getElementById('loginBtn');
+
+            if (!login || !pass) {
+                errorDiv.innerText = 'Заполните все поля';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            btn.innerText = 'Проверка...';
+            btn.disabled = true;
+            errorDiv.style.display = 'none';
+
+            try {
+                const res = await fetch(`${SCRIPT_URL}?action=login&login=${encodeURIComponent(login)}&password=${encodeURIComponent(pass)}`);
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    const sessionData = {
+                        login,
+                        password: pass,
+                        name: data.name,
+                        permissions: data.permissions,
+                        currentFocus: data.currentFocus || null
+                    };
+                    localStorage.setItem('student_session', JSON.stringify(sessionData));
+                    initSession(sessionData);
+                } else {
+                    errorDiv.innerText = data.message || 'Ошибка входа';
+                    errorDiv.style.display = 'block';
+                }
+            } catch (e) {
+                errorDiv.innerText = 'Ошибка соединения с сервером';
+                errorDiv.style.display = 'block';
+            } finally {
+                btn.innerText = 'Войти';
+                btn.disabled = false;
+            }
+        }
+
+        function initSession(data) {
+            document.getElementById('authOverlay').style.display = 'none';
+            document.getElementById('userPanel').style.display = 'flex';
+            document.getElementById('studentNameDisplay').innerText = data.name;
+
+            const firstName = data.name.split(' ')[0];
+            document.getElementById('welcomeName').innerText = firstName;
+            document.getElementById('userAvatar').innerText = firstName.charAt(0).toUpperCase();
+
+            applySessionState(data);
+        }
+
+        function logout() {
+            localStorage.removeItem('student_session');
+            location.reload();
+        }
+
+        async function refreshPermissions(login, pass) {
+            try {
+                const res = await fetch(`${SCRIPT_URL}?action=login&login=${encodeURIComponent(login)}&password=${encodeURIComponent(pass)}`);
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    const updated = {
+                        login,
+                        password: pass,
+                        name: data.name,
+                        permissions: data.permissions,
+                        currentFocus: data.currentFocus || null
+                    };
+                    localStorage.setItem('student_session', JSON.stringify(updated));
+                    document.getElementById('studentNameDisplay').innerText = data.name;
+                    applySessionState(updated);
+                } else if (data.message === 'Неверный логин или пароль') {
+                    logout();
+                }
+            } catch (e) {
+                console.warn('Локальная сессия принята:', e);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            displayDailyWord();
+            renderFocusCards();
+            renderCatalogs();
+            updateProgress();
+
+            const savedSession = localStorage.getItem('student_session');
+            if (savedSession) {
+                try {
+                    const session = JSON.parse(savedSession);
+                    initSession(session);
+                    if (session.login && session.password) refreshPermissions(session.login, session.password);
+                } catch (e) {
+                    document.getElementById('authOverlay').style.display = 'flex';
+                }
+            } else {
+                document.getElementById('authOverlay').style.display = 'flex';
+            }
+        });
+    </script>
+</body>
+</html>
