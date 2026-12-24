@@ -780,6 +780,16 @@
             }).join('');
         }
 
+        function getModuleTitle(key) {
+            const t = THEORY_MODULES.find(m => m.folder === key);
+            if (t) return t.name;
+            const tr = TRAINER_MODULES.find(m => m.folder === key);
+            if (tr) return tr.name;
+            const hw = getAllHomeworkItems().find(m => m.key === key || m.folder === key);
+            if (hw) return hw.name;
+            return key;
+        }
+
         function renderStats() {
             const doneSet = getDoneSet();
             const scores = state.scores || {};
@@ -788,36 +798,16 @@
                 document.getElementById('statsGrid').innerHTML = '<div class="catalog-card">Пока нет завершённых модулей.</div>';
                 return;
             }
-            document.getElementById('statsGrid').innerHTML = rows.map(key => `
-                <div class="catalog-card">
-                    <div style="font-size:15px;font-weight:800;margin-bottom:4px;">${escapeHtml(key)}</div>
-                    <div style="font-size:13px;color:var(--text-muted);">${scores[key] !== undefined ? 'Балл: ' + escapeHtml(scores[key]) : 'Отмечено как пройденное'}</div>
-                </div>
-            `).join('');
-        }
-
-        function renderReviewList() {
-            const list = state.submissions || [];
-            if (!list.length) {
-                document.getElementById('reviewList').innerHTML = '<div class="review-item submission-card">Отправленных работ пока нет.</div>';
-                return;
-            }
-            document.getElementById('reviewList').innerHTML = list.map(sub => {
-                const formattedAnswers = formatAnswersPreview(sub.answers);
+            document.getElementById('statsGrid').innerHTML = rows.map(key => {
+                const review = (state.reviews || []).find(r => r.moduleKey === key && r.published);
+                const commentHtml = review && review.comment
+                    ? `<div style="font-size:13px;color:var(--text);margin-top:8px;padding:8px 10px;background:#F8FAFC;border-radius:8px;border-left:3px solid var(--orange);"><b>Комментарий:</b> ${escapeHtml(review.comment)}</div>`
+                    : '';
                 return `
-                    <div class="review-item submission-card">
-                        <div class="review-top">
-                            <div class="review-body">
-                                <div class="review-meta">${escapeHtml(sub.student || sub.login)} (${escapeHtml(sub.login || '')}) · ${escapeHtml(sub.module || sub.moduleKey)} · ${escapeHtml(sub.status || 'pending')}</div>
-                                <div class="review-title">${escapeHtml(sub.module || sub.moduleKey)}</div>
-                                <div class="submission-answers"><b>Ответы на проверку:</b> ${escapeHtml(formattedAnswers)}</div>
-                            </div>
-                            <div class="review-controls">
-                                <input class="score-input" id="score-${escapeHtml(sub.id)}" type="text" placeholder="Балл" value="${escapeHtml(sub.score ?? '')}">
-                                <input class="comment-input" id="comment-${escapeHtml(sub.id)}" type="text" placeholder="Комментарий" value="${escapeHtml(sub.comment ?? '')}">
-                                <button class="btn-grade" id="btn-grade-${escapeHtml(sub.id)}" onclick="gradeSubmission('${escapeHtml(sub.id)}')">Сохранить</button>
-                            </div>
-                        </div>
+                    <div class="catalog-card">
+                        <div style="font-size:15px;font-weight:800;margin-bottom:4px;">${escapeHtml(getModuleTitle(key))}</div>
+                        <div style="font-size:13px;color:var(--blue);font-weight:700;">${scores[key] !== undefined ? 'Балл: ' + escapeHtml(scores[key]) : 'Отмечено как пройденное'}</div>
+                        ${commentHtml}
                     </div>
                 `;
             }).join('');
