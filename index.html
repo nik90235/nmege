@@ -189,6 +189,35 @@
         .catalog-card.locked { opacity: 0.6; pointer-events: none; background: #F8FAFC; }
         .status-done { color: var(--blue); font-size: 12px; font-weight: 800; }
 
+        /* --- ПОДПАПКИ В ДОМАШКАХ --- */
+        .hw-folders { display: flex; flex-direction: column; gap: 14px; }
+        .hw-folder {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-sm);
+        }
+        .hw-folder-header {
+            width: 100%; background: var(--surface); border: none;
+            padding: 18px 22px; display: flex; justify-content: space-between; align-items: center;
+            gap: 16px; cursor: pointer; font-family: inherit; text-align: left;
+            transition: background 0.2s ease;
+        }
+        .hw-folder-header:hover { background: var(--bg); }
+        .hw-folder-left { display: flex; align-items: center; gap: 12px; }
+        .hw-folder-badge {
+            font-size: 11px; font-weight: 800; text-transform: uppercase;
+            padding: 5px 10px; border-radius: 7px;
+            background: var(--orange-soft); color: var(--orange);
+        }
+        .hw-folder-title { font-size: 16px; font-weight: 800; color: var(--text); }
+        .hw-folder-meta { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: var(--text-muted); }
+        .hw-chevron { transition: transform 0.2s ease; }
+        .hw-folder.open .hw-chevron { transform: rotate(180deg); }
+        .hw-folder-body {
+            display: none; padding: 0 22px 22px; border-top: 1px solid #F1F5F9; padding-top: 16px;
+        }
+        .hw-folder.open .hw-folder-body { display: block; }
+        .hw-folder.locked .hw-folder-header { opacity: 0.65; cursor: not-allowed; }
+
         /* --- ПРОВЕРКА ДЗ --- */
         .review-list { display: flex; flex-direction: column; gap: 14px; }
         .review-item {
@@ -288,9 +317,9 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
                 <span>Теория</span>
             </a>
-            <a class="nav-item" onclick="switchTab('practice', this)">
+            <a class="nav-item" onclick="switchTab('trainers', this)">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-                <span>Практика</span>
+                <span>Тренажёры</span>
             </a>
             <a class="nav-item" onclick="switchTab('homework', this)">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
@@ -349,7 +378,6 @@
 
                 <div class="hero-illustration">
                     <svg class="structure-svg" viewBox="0 0 200 200">
-                        <!-- Белые кубы базы -->
                         <g transform="translate(30, 90)">
                             <polygon points="30,3 60,18 30,33 0,18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
                             <polygon points="0,18 30,33 30,63 0,48" fill="#E2E8F0"/>
@@ -370,7 +398,6 @@
                             <polygon points="0,18 30,33 30,63 0,48" fill="#E2E8F0"/>
                             <polygon points="30,33 60,18 60,48 30,63" fill="#F1F5F9"/>
                         </g>
-                        <!-- Синие и оранжевые кубы системы -->
                         <g transform="translate(60, 105)">
                             <polygon points="30,3 60,18 30,33 0,18" fill="#F4824E"/>
                             <polygon points="0,18 30,33 30,63 0,48" fill="#D14E16"/>
@@ -402,7 +429,7 @@
                     <div class="word-main" id="dailyWord">Загрузка...</div>
                     <div class="word-sub" id="dailyWordDesc">Изучаем нормы каждый день.</div>
                 </div>
-                <a href="practice/udareniya/" class="word-action">В практику →</a>
+                <a href="trainers/udareniya/" class="word-action">В тренажёр →</a>
             </div>
         </div>
 
@@ -415,22 +442,22 @@
             <div class="cards-grid" id="theoryGrid"></div>
         </div>
 
-        <!-- ПРАКТИКА -->
-        <div id="tab-practice" class="tab-content">
+        <!-- ТРЕНАЖЁРЫ -->
+        <div id="tab-trainers" class="tab-content">
             <div class="section-top" style="margin-bottom: 20px;">
-                <h2 class="section-header">Практика в платформе</h2>
-                <span class="section-sub">Тренажёры и интерактивные разборы</span>
+                <h2 class="section-header">Тренажёры</h2>
+                <span class="section-sub">Отработка заданий без давления</span>
             </div>
-            <div class="cards-grid" id="practiceGrid"></div>
+            <div class="cards-grid" id="trainersGrid"></div>
         </div>
 
-        <!-- ДОМАШКИ -->
+        <!-- ДОМАШКИ (ПОДПАПКИ ПО ЗАДАНИЯМ) -->
         <div id="tab-homework" class="tab-content">
             <div class="section-top" style="margin-bottom: 20px;">
                 <h2 class="section-header">Домашние задания</h2>
-                <span class="section-sub">Тесты и зачёты с проверкой</span>
+                <span class="section-sub">Откройте папку нужного задания ЕГЭ</span>
             </div>
-            <div class="cards-grid" id="homeworkGrid"></div>
+            <div class="hw-folders" id="homeworkFolders"></div>
         </div>
 
         <!-- СТАТИСТИКА -->
@@ -452,20 +479,26 @@
     </main>
 
     <script>
-        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzPsb3knfU17cfeA1Zw2X56s7Up3Um9kZ_B8VarEP59FfNaAKAWBFTsK8TFSMEyCkyH/exec';
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby_MHil4hdWRaeKkNaE9Ys-GlqoV0NMM6kmvn1Pcmdy3Lnmurm9RdTidGrx3Mx25HjS/exec';
 
-        const MODULES = [
-            { folder: 'udareniya-dict', slot: 'theory', role: 'Изучить теорию', task: 'Задание 4', name: 'Словарь ударений', desc: 'Орфоэпические нормы ФИПИ с примерами.', cta: 'Открыть теорию', accent: 'blue', href: 'theory/udareniya/' },
-            { folder: 'paronyms-dict', slot: 'theory', role: 'Изучить теорию', task: 'Задание 5', name: 'Словарь паронимов', desc: 'Разбор лексических пар и сочетаемости.', cta: 'Открыть теорию', accent: 'blue', href: 'theory/paronyms/' },
+        const THEORY_MODULES = [
+            { folder: 'udareniya-dict', task: 'Задание 4', name: 'Словарь ударений', desc: 'Орфоэпические нормы ФИПИ с примерами.', cta: 'Открыть теорию', accent: 'blue', href: 'theory/udareniya/' }
+        ];
 
-            { folder: 'udareniya', slot: 'practice', role: 'Практика', task: 'Задание 4', name: 'Практика: Ударения', desc: 'Тренажёр постановки ударений ФИПИ.', cta: 'Начать практику', accent: 'orange', href: 'practice/udareniya/' },
-            { folder: 'paronyms-test', slot: 'practice', role: 'Практика', task: 'Задание 5', name: 'Практика: Паронимы', desc: 'Выбор правильного парониму в контексте.', cta: 'Начать практику', accent: 'orange', href: 'practice/paronyms/' },
+        const TRAINER_MODULES = [
+            { folder: 'udareniya-tren', task: 'Задание 4', name: 'Тренажёр ударений', desc: 'Практика постановки ударений ФИПИ.', cta: 'Начать тренажёр', accent: 'orange', href: 'trainers/udareniya/' }
+        ];
 
-            { folder: 'task_4', slot: 'homework', role: 'Сдать домашку', task: 'Задание 4', name: 'ДЗ: Ударения', desc: '10 задач с отправкой результата.', cta: 'Перейти к ДЗ', accent: 'orange', href: 'homework/task_4/' },
-            { folder: 'task_5', slot: 'homework', role: 'Сдать домашку', task: 'Задание 5', name: 'ДЗ: Паронимы', desc: '10 задач с отправкой результата.', cta: 'Перейти к ДЗ', accent: 'orange', href: 'homework/task_5/' },
-            { folder: 'task_6', slot: 'homework', role: 'Сдать домашку', task: 'Задание 6', name: 'ДЗ: Лексика', desc: '10 задач на исключение и замену слов.', cta: 'Перейти к ДЗ', accent: 'orange', href: 'homework/task_6/' },
-            { folder: 'task_7', slot: 'homework', role: 'Сдать домашку', task: 'Задание 7', name: 'ДЗ: Морфология', desc: '10 задач на образование форм слов.', cta: 'Перейти к ДЗ', accent: 'orange', href: 'homework/task_7/' },
-            { folder: 'kul_rechi', slot: 'homework', role: 'Контрольный срез', task: 'Задания 4–7', name: 'Зачёт: Культура речи', desc: 'Итоговый тест по блоку 4–7.', cta: 'Начать зачёт', accent: 'blue', href: 'homework/kul_rechi/' }
+        const HOMEWORK_FOLDERS = [
+            {
+                folder: 'task_4',
+                badge: 'Задание 4',
+                title: 'Папка: 4 задание',
+                accent: 'orange',
+                items: [
+                    { key: 'task_4', label: '4.1', name: 'Домашняя работа: Ударения', desc: '10 задач на орфоэпические нормы.', cta: 'Открыть ДЗ', href: 'homework/task_4/' }
+                ]
+            }
         ];
 
         const DAILY_WORDS = [
@@ -486,9 +519,11 @@
             submissions: []
         };
 
-        function isUnlocked(folder) {
+        function isUnlocked(key, folderFallback) {
             if (!state.permissions) return true;
-            return state.permissions[folder] !== false;
+            if (state.permissions[key] !== undefined) return state.permissions[key] !== false;
+            if (folderFallback && state.permissions[folderFallback] !== undefined) return state.permissions[folderFallback] !== false;
+            return true;
         }
 
         function getDoneSet() {
@@ -497,34 +532,42 @@
             return new Set([...completed, ...scored]);
         }
 
-        function isCompleted(folder) {
-            return getDoneSet().has(folder);
+        function isCompleted(key) {
+            return getDoneSet().has(key);
         }
 
-        function pickFocus(slot, explicitFolder) {
-            if (explicitFolder) {
-                const found = MODULES.find(m => m.folder === explicitFolder);
-                if (found) return found;
+        function getAllHomeworkItems() {
+            return HOMEWORK_FOLDERS.flatMap(f => f.items.map(it => ({ ...it, folder: f.folder, badge: f.badge, accent: f.accent })));
+        }
+
+        function pickFocus(slot, explicitKey) {
+            if (slot === 'theory') {
+                return THEORY_MODULES.find(m => m.folder === explicitKey) || THEORY_MODULES[0];
             }
-            const pool = MODULES.filter(m => m.slot === slot);
-            return pool.find(m => isUnlocked(m.folder) && !isCompleted(m.folder))
-                || pool.find(m => isUnlocked(m.folder))
-                || pool[0];
+            if (slot === 'trainer') {
+                return TRAINER_MODULES.find(m => m.folder === explicitKey) || TRAINER_MODULES[0];
+            }
+            const hwAll = getAllHomeworkItems();
+            return hwAll.find(m => m.key === explicitKey || m.folder === explicitKey) || hwAll[0];
         }
 
         function renderFocus() {
             const f = state.currentFocus || {};
-            const items = [
-                pickFocus('theory', f.theory),
-                pickFocus('practice', f.practice || f.trainer),
-                pickFocus('homework', f.homework)
+            const theory = pickFocus('theory', f.theory);
+            const trainer = pickFocus('trainer', f.trainer || f.practice);
+            const hw = pickFocus('homework', f.homework);
+
+            const cards = [
+                { role: 'Изучить теорию', task: theory.task, name: theory.name, desc: theory.desc, cta: theory.cta, accent: 'blue', href: theory.href, key: theory.folder, folder: theory.folder },
+                { role: 'Отработать навык', task: trainer.task, name: trainer.name, desc: trainer.desc, cta: trainer.cta, accent: 'orange', href: trainer.href, key: trainer.folder, folder: trainer.folder },
+                { role: 'Сдать домашку', task: hw.badge, name: hw.name, desc: hw.desc, cta: hw.cta, accent: hw.accent, href: hw.href, key: hw.key, folder: hw.folder }
             ];
 
-            document.getElementById('focusGrid').innerHTML = items.map(m => {
-                const locked = !isUnlocked(m.folder);
-                const done = isCompleted(m.folder);
+            document.getElementById('focusGrid').innerHTML = cards.map(m => {
+                const locked = !isUnlocked(m.key, m.folder);
+                const done = isCompleted(m.key);
                 return `
-                    <a href="${m.href}" data-folder="${m.folder}" data-accent="${m.accent}" class="focus-card ${locked ? 'locked' : ''}">
+                    <a href="${m.href}" data-folder="${m.key}" data-accent="${m.accent}" class="focus-card ${locked ? 'locked' : ''}">
                         <div class="focus-badge-row">
                             <span class="focus-role">${m.role}</span>
                             <span class="focus-task-num">${m.task} ${done ? '✓' : locked ? '🔒' : ''}</span>
@@ -540,40 +583,94 @@
             }).join('');
         }
 
-        function renderCatalogs() {
-            const targets = {
-                theory: document.getElementById('theoryGrid'),
-                practice: document.getElementById('practiceGrid'),
-                homework: document.getElementById('homeworkGrid')
-            };
+        function renderSimpleGrid(targetId, items) {
+            document.getElementById(targetId).innerHTML = items.map(m => {
+                const locked = !isUnlocked(m.folder);
+                const done = isCompleted(m.folder);
+                return `
+                    <a href="${m.href}" data-folder="${m.folder}" data-accent="${m.accent}" class="catalog-card ${locked ? 'locked' : ''}">
+                        <div class="focus-badge-row">
+                            <span class="focus-role">${m.task}</span>
+                            <span class="status-done">${done ? 'Пройдено ✓' : locked ? '🔒' : ''}</span>
+                        </div>
+                        <div class="focus-title" style="font-size:16px;">${m.name}</div>
+                        <div class="focus-desc" style="margin-bottom:14px;">${m.desc}</div>
+                        <div class="focus-cta" style="padding-top:10px;">
+                            <span>${locked ? 'Закрыто' : m.cta}</span>
+                            <span>→</span>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+        }
 
-            ['theory', 'practice', 'homework'].forEach(slot => {
-                const list = MODULES.filter(m => m.slot === slot);
-                targets[slot].innerHTML = list.map(m => {
-                    const locked = !isUnlocked(m.folder);
-                    const done = isCompleted(m.folder);
+        function renderHomeworkFolders() {
+            const container = document.getElementById('homeworkFolders');
+            const openSet = new Set(
+                Array.from(container.querySelectorAll('.hw-folder.open')).map(el => el.dataset.folder)
+            );
+            if (!openSet.size && HOMEWORK_FOLDERS.length) openSet.add(HOMEWORK_FOLDERS[0].folder);
+
+            container.innerHTML = HOMEWORK_FOLDERS.map(folder => {
+                const folderLocked = !isUnlocked(folder.folder);
+                const doneInFolder = folder.items.filter(it => isCompleted(it.key)).length;
+                const isOpen = openSet.has(folder.folder) && !folderLocked;
+
+                const itemsHtml = folder.items.map(it => {
+                    const locked = !isUnlocked(it.key, folder.folder);
+                    const done = isCompleted(it.key);
                     return `
-                        <a href="${m.href}" data-folder="${m.folder}" data-accent="${m.accent}" class="catalog-card ${locked ? 'locked' : ''}">
+                        <a href="${it.href}" data-folder="${it.key}" data-accent="${folder.accent}" class="catalog-card ${locked ? 'locked' : ''}">
                             <div class="focus-badge-row">
-                                <span class="focus-role">${m.task}</span>
-                                <span class="status-done">${done ? 'Пройдено ✓' : locked ? '🔒' : ''}</span>
+                                <span class="focus-role">Задание ${it.label}</span>
+                                <span class="status-done">${done ? 'Сдано ✓' : locked ? '🔒' : ''}</span>
                             </div>
-                            <div class="focus-title" style="font-size:16px;">${m.name}</div>
-                            <div class="focus-desc" style="margin-bottom:14px;">${m.desc}</div>
+                            <div class="focus-title" style="font-size:16px;">${it.name}</div>
+                            <div class="focus-desc" style="margin-bottom:14px;">${it.desc}</div>
                             <div class="focus-cta" style="padding-top:10px;">
-                                <span>${locked ? 'Закрыто' : m.cta}</span>
+                                <span>${locked ? 'Закрыто' : it.cta}</span>
                                 <span>→</span>
                             </div>
                         </a>
                     `;
                 }).join('');
-            });
+
+                return `
+                    <div class="hw-folder ${isOpen ? 'open' : ''} ${folderLocked ? 'locked' : ''}" data-folder="${folder.folder}" data-accent="${folder.accent}">
+                        <button type="button" class="hw-folder-header" onclick="toggleFolder('${folder.folder}')">
+                            <div class="hw-folder-left">
+                                <span class="hw-folder-badge">${folder.badge}</span>
+                                <span class="hw-folder-title">${folder.title}</span>
+                            </div>
+                            <div class="hw-folder-meta">
+                                <span>${folderLocked ? '🔒 Закрыто' : `${doneInFolder} / ${folder.items.length} сдано`}</span>
+                                <span class="hw-chevron">▾</span>
+                            </div>
+                        </button>
+                        <div class="hw-folder-body">
+                            <div class="cards-grid">${itemsHtml}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleFolder(folderKey) {
+            const el = document.querySelector(`.hw-folder[data-folder="${folderKey}"]`);
+            if (!el || el.classList.contains('locked')) return;
+            el.classList.toggle('open');
         }
 
         function renderStats() {
-            document.getElementById('statsGrid').innerHTML = MODULES.map(m => {
-                const done = isCompleted(m.folder);
-                const score = state.scores && state.scores[m.folder] !== undefined ? `${state.scores[m.folder]} бал.` : '—';
+            const all = [
+                ...THEORY_MODULES.map(m => ({ key: m.folder, task: m.task, name: m.name, accent: m.accent })),
+                ...TRAINER_MODULES.map(m => ({ key: m.folder, task: m.task, name: m.name, accent: m.accent })),
+                ...getAllHomeworkItems().map(m => ({ key: m.key, task: `Задание ${m.label}`, name: m.name, accent: m.accent }))
+            ];
+
+            document.getElementById('statsGrid').innerHTML = all.map(m => {
+                const done = isCompleted(m.key);
+                const score = state.scores && state.scores[m.key] !== undefined ? `${state.scores[m.key]} бал.` : '—';
                 return `
                     <div class="catalog-card" data-accent="${m.accent}">
                         <div class="focus-badge-row">
@@ -589,7 +686,7 @@
 
         function renderReview() {
             const list = state.submissions && state.submissions.length ? state.submissions : [
-                { id: 'demo-1', student: 'Ученик Б', module: 'ДЗ: Ударения', answers: '1: А, 2: В, 3: Б...', score: '', comment: '' }
+                { id: 'demo-1', student: 'Анна', module: 'ДЗ: Ударения', answers: '1: А, 2: В, 3: Б...', score: '', comment: '' }
             ];
 
             document.getElementById('reviewList').innerHTML = list.map(item => `
@@ -612,13 +709,22 @@
             const row = btn.closest('.review-item');
             const score = row.querySelector('.score-input').value.trim();
             const comment = row.querySelector('.comment-input').value.trim();
+            const session = JSON.parse(localStorage.getItem('student_session') || '{}');
             btn.disabled = true;
             btn.innerText = '...';
 
             try {
                 await fetch(SCRIPT_URL, {
                     method: 'POST',
-                    body: JSON.stringify({ action: 'grade', submissionId: subId, score, comment })
+                    body: JSON.stringify({
+                        action: 'grade',
+                        login: session.login,
+                        password: session.password,
+                        submissionId: subId,
+                        score,
+                        comment,
+                        publish: true
+                    })
                 });
                 btn.innerText = 'Сохранено ✓';
             } catch (e) {
@@ -652,9 +758,14 @@
         }
 
         function updateProgress() {
-            const total = MODULES.length;
+            const keys = [
+                ...THEORY_MODULES.map(m => m.folder),
+                ...TRAINER_MODULES.map(m => m.folder),
+                ...getAllHomeworkItems().map(m => m.key)
+            ];
+            const total = keys.length;
             const doneSet = getDoneSet();
-            const doneCount = MODULES.filter(m => doneSet.has(m.folder)).length;
+            const doneCount = keys.filter(k => doneSet.has(k)).length;
             const percent = total > 0 ? Math.round((doneCount / total) * 100) : 0;
 
             document.getElementById('progressText').innerText = percent + '%';
@@ -675,7 +786,9 @@
 
             updateProgress();
             renderFocus();
-            renderCatalogs();
+            renderSimpleGrid('theoryGrid', THEORY_MODULES);
+            renderSimpleGrid('trainersGrid', TRAINER_MODULES);
+            renderHomeworkFolders();
             renderStats();
             renderReview();
         }
