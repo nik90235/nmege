@@ -790,6 +790,61 @@
             return key;
         }
 
+
+        function renderReviewList() {
+            const container = document.getElementById('reviewList');
+            if (!container) return;
+
+            const submissions = Array.isArray(state.submissions) ? state.submissions : [];
+            if (!submissions.length) {
+                container.innerHTML = '<div class="review-item"><div class="review-title">Нет работ на проверке</div><div class="review-meta">Сданные учениками домашки появятся здесь.</div></div>';
+                return;
+            }
+
+            container.innerHTML = submissions.map(sub => {
+                const subId = escapeHtml(sub.submissionId || sub.id || '');
+                const student = escapeHtml(sub.studentName || sub.login || 'Ученик');
+                const moduleTitle = escapeHtml(sub.moduleTitle || getModuleTitle(sub.moduleKey || ''));
+                const submittedAt = sub.submittedAt ? escapeHtml(sub.submittedAt) : '';
+                const answersPreview = escapeHtml(formatAnswersPreview(sub.answers));
+                const scoreVal = sub.score !== undefined && sub.score !== null ? escapeHtml(sub.score) : '';
+                const commentVal = sub.comment ? escapeHtml(sub.comment) : '';
+
+                return `
+                    <div class="review-item submission-card">
+                        <div class="review-top">
+                            <div class="review-body">
+                                <div class="review-meta">${student}${submittedAt ? ' · ' + submittedAt : ''}</div>
+                                <div class="review-title">${moduleTitle}</div>
+                                <div class="submission-answers">${answersPreview || 'Ответы отсутствуют'}</div>
+                            </div>
+                            <div class="review-controls">
+                                <input
+                                    type="text"
+                                    id="score-${subId}"
+                                    class="score-input"
+                                    placeholder="Балл"
+                                    value="${scoreVal}"
+                                >
+                                <input
+                                    type="text"
+                                    id="comment-${subId}"
+                                    class="comment-input"
+                                    placeholder="Комментарий"
+                                    value="${commentVal}"
+                                >
+                                <button
+                                    type="button"
+                                    id="btn-grade-${subId}"
+                                    class="btn-grade"
+                                    onclick="gradeSubmission('${subId}')"
+                                >Сохранить</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
         function renderStats() {
             const doneSet = getDoneSet();
             const scores = state.scores || {};
@@ -954,17 +1009,52 @@
                 return;
             }
 
+            let session = null;
             try {
-                const session = JSON.parse(rawSession);
+                session = JSON.parse(rawSession);
+            } catch (e) {
+                localStorage.removeItem(SESSION_KEY);
+                document.getElementById('authOverlay').style.display = 'flex';
+                return;
+            }
+
+            if (!session || !session.login || !session.password) {
+                localStorage.removeItem(SESSION_KEY);
+                document.getElementById('authOverlay').style.display = 'flex';
+                return;
+            }
+
+            try {
                 const url = `${SCRIPT_URL}?action=login&login=${encodeURIComponent(session.login)}&password=${encodeURIComponent(session.password)}`;
                 const res = await fetch(url);
+                if (!res.ok) {
+                    throw new Error('HTTP ' + res.status);
+                }
                 const data = await res.json();
                 if (data.status === 'success') {
                     applySessionData(data, session.login);
                 } else {
+                    const msg = String(data.message || '').toLowerCase();
+                    if (msg.includes('invalid') || msg.includes('password') || msg.includes('login') || msg.includes('парол') || msg.includes('логин')) {
+                        localStorage.removeItem(SESSION_KEY);
+                    }
+                    const errEl = document.getElementById('authError');
+                    if (errEl && data.message) {
+                        errEl.textContent = data.message;
+                        errEl.style.display = 'block';
+                    }
                     document.getElementById('authOverlay').style.display = 'flex';
                 }
             } catch (e) {
+                const errEl = document.getElementById('authError');
+                if (errEl) {
+                    errEl.textContent = 'Не удалось обновить сессию (проверьте сеть). Нажмите «Войти» для повтора.';
+                    errEl.style.display = 'block';
+                }
+                const loginInput = document.getElementById('loginInput');
+                const passInput = document.getElementById('passInput');
+                if (loginInput && !loginInput.value) loginInput.value = session.login;
+                if (passInput && !passInput.value) passInput.value = session.password;
                 document.getElementById('authOverlay').style.display = 'flex';
             }
         })();
