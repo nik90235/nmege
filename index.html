@@ -815,7 +815,7 @@
                             <div class="review-controls">
                                 <input class="score-input" id="score-${escapeHtml(sub.id)}" type="text" placeholder="Балл" value="${escapeHtml(sub.score ?? '')}">
                                 <input class="comment-input" id="comment-${escapeHtml(sub.id)}" type="text" placeholder="Комментарий" value="${escapeHtml(sub.comment ?? '')}">
-                                <button class="btn-grade" onclick="gradeSubmission('${escapeHtml(sub.id)}')">Сохранить</button>
+                                <button class="btn-grade" id="btn-grade-${escapeHtml(sub.id)}" onclick="gradeSubmission('${escapeHtml(sub.id)}')">Сохранить</button>
                             </div>
                         </div>
                     </div>
@@ -895,6 +895,12 @@
             const session = JSON.parse(rawSession);
             const score = document.getElementById('score-' + submissionId)?.value ?? '';
             const comment = document.getElementById('comment-' + submissionId)?.value ?? '';
+            const btn = document.getElementById('btn-grade-' + submissionId);
+
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Сохраняю...';
+            }
 
             try {
                 const res = await fetch(SCRIPT_URL, {
@@ -911,14 +917,24 @@
                 });
                 const data = await res.json();
                 if (data.status === 'success') {
+                    if (btn) {
+                        btn.textContent = '✓ Сохранено';
+                        btn.style.background = '#2368EE';
+                    }
                     const url = `${SCRIPT_URL}?action=login&login=${encodeURIComponent(session.login)}&password=${encodeURIComponent(session.password)}`;
                     const refreshRes = await fetch(url);
                     const refreshData = await refreshRes.json();
                     if (refreshData.status === 'success') {
-                        applySessionData(refreshData, session.login);
+                        setTimeout(() => applySessionData(refreshData, session.login), 800);
                     }
+                } else {
+                    throw new Error(data.message || 'Ошибка');
                 }
             } catch (e) {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Ошибка! Повторить';
+                }
                 alert('Не удалось сохранить проверку');
             }
         }
