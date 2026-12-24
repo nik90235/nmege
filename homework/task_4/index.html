@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ДОМАШНЯЯ РАБОТА: ЗАДАНИЕ 4 ЕГЭ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif; 
+            background-color: #FFFFFF; 
+            color: #000000; 
+            padding: 20px; 
+            line-height: 1.5; 
+        }
+        .container { max-width: 600px; margin: 40px auto; }
+        
+        .brand-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #929292;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+        }
+        .brand-name { color: #2368EE; }
+        .brand-phone { color: #929292; text-decoration: none; }
+
+        .back-link { 
+            display: inline-flex; 
+            align-items: center; 
+            text-decoration: none; 
+            color: #2368EE; 
+            font-size: 13px; 
+            font-weight: 700; 
+            text-transform: uppercase; 
+            margin-bottom: 20px; 
+            transition: color 0.2s; 
+            cursor: pointer;
+        }
+        .back-link:hover { color: #EE6023; }
+
+        .header { border-bottom: 4px solid #EE6023; padding-bottom: 15px; margin-bottom: 25px; text-align: center; }
+        .header h1 { font-size: 28px; font-weight: 900; color: #2368EE; text-transform: uppercase; margin-bottom: 4px; }
+        .header p { font-size: 13px; font-weight: 700; color: #929292; text-transform: uppercase; letter-spacing: 1px; }
+
+        .student-info { 
+            background: #FFFFFF; 
+            padding: 20px; 
+            border-radius: 6px; 
+            margin-bottom: 24px; 
+            border: 1px solid #AFAFAF;
+        }
+        .student-info input { 
+            width: 100%; 
+            padding: 14px 16px; 
+            border: 1px solid #CBD5E1; 
+            border-radius: 6px; 
+            font-family: 'Inter', sans-serif; 
+            font-size: 15px; 
+            font-weight: 500;
+            outline: none;
+            transition: all 0.2s ease;
+            background-color: #F8FAFC;
+        }
+        .student-info input:focus {
+            border-color: #2368EE;
+            background-color: #FFFFFF;
+        }
+
+        .task-card { 
+            background: #FFFFFF;
+            border: 1px solid #AFAFAF; 
+            border-radius: 6px; 
+            padding: 24px; 
+            margin-bottom: 20px; 
+        }
+        .task-title { 
+            display: inline-block;
+            background-color: #F4F7FE; 
+            padding: 6px 12px; 
+            border-radius: 6px;
+            font-size: 12px; 
+            font-weight: 700; 
+            color: #2368EE; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+            margin-bottom: 16px; 
+        }
+        .instruction { font-weight: 700; margin-bottom: 14px; font-size: 15px; color: #000000; }
+        .instruction strong { color: #EE6023; font-weight: 800; }
+        
+        .sentence-box { 
+            font-size: 15px; 
+            font-weight: 500;
+            margin-bottom: 20px; 
+            line-height: 1.6; 
+            padding: 12px 16px; 
+            background: #F4F7FE;
+            border-left: 4px solid #EE6023; 
+            border-radius: 0 6px 6px 0;
+            color: #000000;
+        }
+        .sentence-box p { margin-bottom: 6px; }
+        .sentence-box p:last-child { margin-bottom: 0; }
+        
+        .input-block { display: flex; flex-direction: column; gap: 8px; }
+        .input-label { font-size: 14px; font-weight: 700; color: #929292; text-transform: uppercase; letter-spacing: 0.5px; }
+        .answer-input { 
+            width: 100%; 
+            padding: 12px 16px; 
+            border: 1px solid #AFAFAF; 
+            border-radius: 6px; 
+            font-family: 'Inter', sans-serif; 
+            font-size: 15px; 
+            font-weight: 500;
+            outline: none; 
+            transition: all 0.2s ease;
+        }
+        .answer-input:focus { 
+            border-color: #2368EE; 
+        }
+
+        .submit-btn { 
+            background-color: #2368EE; 
+            color: white; 
+            border: none; 
+            padding: 16px 30px; 
+            font-size: 16px; 
+            font-weight: 700; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+            width: 100%; 
+            margin-top: 12px; 
+            transition: all 0.2s ease; 
+        }
+        .submit-btn:hover { background-color: #1d56c9; }
+        .submit-btn:disabled { background-color: #F4F7FE; color: #D1D1D1; border: 1px solid #D1D1D1; cursor: not-allowed; }
+
+        .footer { text-align: center; margin-top: 50px; font-size: 13px; color: #929292; font-weight: 700; line-height: 1.6; border-top: 1px solid #E0E0E0; padding-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="mainContainer">
+        <div id="homeworkForm">
+            
+            <div class="brand-header">
+                <span class="brand-name">НМ | Никита Мельников</span>
+                <a href="tel:+79274223559" class="brand-phone">+7 927 422 35 59</a>
+            </div>
+
+            <a href="../../" class="back-link">← Меню платформы</a>
+
+            <div class="header">
+                <h1>Домашняя работа: Задание 4</h1>
+                <p>Орфоэпические нормы (Ударения)</p>
+            </div>
+
+            <div class="student-info">
+                <input type="text" id="studentName" placeholder="Введите ваши Имя и Фамилию">
+            </div>
+
+            <!-- Задачи 1–30 -->
+            <div class="task-card">
+                <div class="task-title">Задача 1</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) диспАнсер</p>
+                    <p>2) чЕрпать</p>
+                    <p>3) зАгнутый</p>
+                    <p>4) клАла</p>
+                    <p>5) донИзу</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_1" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 2</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) дОговор</p>
+                    <p>2) вручИшь</p>
+                    <p>3) крАлась</p>
+                    <p>4) сливОвый</p>
+                    <p>5) газопровОд</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_2" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 3</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) вероисповедАние</p>
+                    <p>2) кухОнный</p>
+                    <p>3) брАла</p>
+                    <p>4) кровоточИть</p>
+                    <p>5) закУпорив</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_3" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 4</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) слИвовый</p>
+                    <p>2) сосредотОчение</p>
+                    <p>3) дОсуха</p>
+                    <p>4) сОрит</p>
+                    <p>5) дОнельзя</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_4" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 5</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) вероисповЕдание</p>
+                    <p>2) диспАнсер</p>
+                    <p>3) иксЫ</p>
+                    <p>4) красИвее</p>
+                    <p>5) клАла</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_5" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 6</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) Эксперт</p>
+                    <p>2) обзвОнит</p>
+                    <p>3) повторИт</p>
+                    <p>4) черпАть</p>
+                    <p>5) отключЕнный</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_6" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 7</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) заселЕнный</p>
+                    <p>2) тУфля</p>
+                    <p>3) углублЕнный</p>
+                    <p>4) цемЕнт</p>
+                    <p>5) нАливший</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_7" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 8</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) зАнял</p>
+                    <p>2) начАвшись</p>
+                    <p>3) закупОрить</p>
+                    <p>4) сосредотОчение</p>
+                    <p>5) (проверенные) средствА</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_8" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 9</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) ногтЯ</p>
+                    <p>2) дождалАсь</p>
+                    <p>3) жалюзИ</p>
+                    <p>4) нажИвший</p>
+                    <p>5) красивЕе</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_9" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 10</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) зАняли</p>
+                    <p>2) бухгАлтеров</p>
+                    <p>3) начАл</p>
+                    <p>4) кранЫ</p>
+                    <p>5) красивЕе</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_10" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 11</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) лекторОв</p>
+                    <p>2) водопрОвод</p>
+                    <p>3) дефИс</p>
+                    <p>4) послалА</p>
+                    <p>5) довезЕнный</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_11" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 12</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) укрепИт</p>
+                    <p>2) цЕнтнер</p>
+                    <p>3) довЕрху</p>
+                    <p>4) локтЕй</p>
+                    <p>5) убрАла</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_12" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 13</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) щелкАть</p>
+                    <p>2) договорЕнность</p>
+                    <p>3) зАнятый</p>
+                    <p>4) сорвалА</p>
+                    <p>5) локтЯ</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_13" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 14</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) одолжИт</p>
+                    <p>2) подЕленный</p>
+                    <p>3) свеклА</p>
+                    <p>4) шофЕр</p>
+                    <p>5) озлОбить</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_14" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 15</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) иксЫ</p>
+                    <p>2) киломЕтр</p>
+                    <p>3) слИвовый</p>
+                    <p>4) бантЫ</p>
+                    <p>5) цепОчка</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_15" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 16</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) граждАнство</p>
+                    <p>2) нефтепрОвод</p>
+                    <p>3) жАлюзи</p>
+                    <p>4) тОрты</p>
+                    <p>5) квАртал</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_16" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 17</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) намЕрение</p>
+                    <p>2) мозАичный</p>
+                    <p>3) знАчимый</p>
+                    <p>4) черпАть</p>
+                    <p>5) занятА</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_17" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 18</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) кухОнный</p>
+                    <p>2) врУчит</p>
+                    <p>3) углубИть</p>
+                    <p>4) загнУтый</p>
+                    <p>5) налИвший</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_18" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 19</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) без ногтЯ</p>
+                    <p>2) бухгАлтеров</p>
+                    <p>3) от лОктя</p>
+                    <p>4) дефИс</p>
+                    <p>5) тортЫ</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_19" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 20</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) дОсуха</p>
+                    <p>2) ерЕтик</p>
+                    <p>3) черпАть</p>
+                    <p>4) мозАичный</p>
+                    <p>5) оптОвый</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_20" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 21</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) облЕгчит</p>
+                    <p>2) ворвалАсь</p>
+                    <p>3) досУха</p>
+                    <p>4) кровоточАщий</p>
+                    <p>5) еретИк</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_21" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 22</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) дождАлась</p>
+                    <p>2) надЕлят</p>
+                    <p>3) одна тУфля</p>
+                    <p>4) дОверху</p>
+                    <p>5) прИбыв</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_22" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 23</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) принЯтый</p>
+                    <p>2) красИвее</p>
+                    <p>3) черпАть</p>
+                    <p>4) свЕкла</p>
+                    <p>5) кранЫ</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_23" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 24</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) вЕрна</p>
+                    <p>2) газопровОд</p>
+                    <p>3) воссоздалА</p>
+                    <p>4) средствА</p>
+                    <p>5) щЕлкать</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_24" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 25</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) центнЕр</p>
+                    <p>2) мозАичный</p>
+                    <p>3) закУпорив</p>
+                    <p>4) углУбить</p>
+                    <p>5) дешевИзна</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_25" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 26</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) сорИт</p>
+                    <p>2) нОгтей</p>
+                    <p>3) поднЯв</p>
+                    <p>4) озлОбить</p>
+                    <p>5) крЕмень</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_26" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 27</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) закУпорить</p>
+                    <p>2) запЕртый (дом)</p>
+                    <p>3) бантЫ</p>
+                    <p>4) знАчимый</p>
+                    <p>5) лОктей</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_27" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 28</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) тамОжня</p>
+                    <p>2) положИл</p>
+                    <p>3) снятА</p>
+                    <p>4) сосредоточЕние</p>
+                    <p>5) кровотОчить</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_28" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 29</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) обнЯлась</p>
+                    <p>2) знАчимость</p>
+                    <p>3) пОручни</p>
+                    <p>4) кОрысть</p>
+                    <p>5) углублЕнный</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_29" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-title">Задача 30</div>
+                <div class="instruction">Укажите варианты ответов, в которых <strong>ВЕРНО</strong> выделена буква, обозначающая ударный гласный звук. Запишите номера ответов.</div>
+                <div class="sentence-box">
+                    <p>1) совралА</p>
+                    <p>2) тортЫ</p>
+                    <p>3) прозорлИва</p>
+                    <p>4) красивЕе</p>
+                    <p>5) довезЕнный</p>
+                </div>
+                <div class="input-block">
+                    <span class="input-label">Ваш ответ:</span>
+                    <input type="text" data-task="Задача_30" class="answer-input" placeholder="Введите номера ответов...">
+                </div>
+            </div>
+
+            <button type="button" id="submitBtn" class="submit-btn">Отправить работу на проверку</button>
+        </div>
+
+        <div class="footer">
+            <span>НМ | Никита Мельников</span><br>
+            <span>+7 927 422 35 59</span>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby_MHil4hdWRaeKkNaE9Ys-GlqoV0NMM6kmvn1Pcmdy3Lnmurm9RdTidGrx3Mx25HjS/exec';
+        const MODULE_KEY = 'task_4';
+        const MODULE_TITLE = 'Домашняя работа: Ударения';
+
+        function getSession() {
+            try {
+                return JSON.parse(localStorage.getItem('student_session') || '{}');
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function prefillsFromSession() {
+            const session = getSession();
+            const nameInput = document.getElementById('studentName');
+            if (nameInput && !nameInput.value.trim() && session.name) {
+                nameInput.value = session.name;
+            }
+        }
+
+        async function processSending() {
+            const submitBtn = document.getElementById('submitBtn');
+            if (submitBtn.disabled) return;
+
+            const session = getSession();
+            if (!session.login || !session.password) {
+                alert('Сначала войдите в платформу, чтобы отправить работу.');
+                return;
+            }
+
+            const nameInput = document.getElementById('studentName');
+            const studentName = nameInput.value.trim() || session.name || session.login;
+
+            const inputs = document.querySelectorAll('.answer-input');
+            const answers = {};
+            let allFilled = true;
+
+            inputs.forEach(input => {
+                const rawTask = input.getAttribute('data-task') || '';
+                const qNum = rawTask.replace('Задача_', '').trim();
+                const val = input.value.trim();
+                if (!val) allFilled = false;
+                if (qNum) answers[qNum] = val;
+            });
+
+            if (!allFilled) {
+                if (!confirm('Вы заполнили не все ответы. Всё равно отправить работу?')) {
+                    return;
+                }
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Отправка данных...';
+
+            try {
+                const res = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        action: 'submit_homework',
+                        login: session.login,
+                        password: session.password,
+                        studentName,
+                        moduleKey: MODULE_KEY,
+                        moduleTitle: MODULE_TITLE,
+                        answers
+                    })
+                });
+                const data = await res.json();
+                if (data.status !== 'success') {
+                    throw new Error(data.message || 'Ошибка сервера');
+                }
+
+                document.getElementById('mainContainer').innerHTML = `
+                    <div style="text-align: center; padding: 48px 24px; background-color: #FFFFFF; border: 1px solid #AFAFAF; border-radius: 6px; margin-top: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                        <div style="width: 56px; height: 56px; background: #EBF1FE; color: #2368EE; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 24px; font-weight: bold;">✓</div>
+                        <h2 style="color: #000000; margin-bottom: 12px; font-weight: 900; text-transform: uppercase; font-family: 'Inter', sans-serif; font-size: 20px; letter-spacing: -0.5px;">Работа отправлена на проверку</h2>
+                        <p style="font-size: 15px; color: #64748B; font-family: 'Inter', sans-serif; line-height: 1.6; max-width: 420px; margin: 0 auto;">Ответы сохранены. Баллы и пояснения появятся в разделе «Статистика» после проверки преподавателем.</p>
+                        <a href="../../" class="back-link" style="margin-top: 24px;">← В меню платформы</a>
+                    </div>
+                `;
+            } catch (error) {
+                alert('Произошла ошибка при отправке: ' + error.message);
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Отправить работу на проверку';
+                console.error('Ошибка:', error);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            prefillsFromSession();
+            document.getElementById('submitBtn').addEventListener('click', processSending);
+        });
+    </script>
+</body>
+</html>
