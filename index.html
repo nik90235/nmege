@@ -55,6 +55,39 @@
             margin-top: 6px;
         }
 
+        .answer-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .answer-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 9px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            border: 1px solid var(--border);
+            background: #F8FAFC;
+            color: var(--text);
+        }
+        .answer-chip.is-ok {
+            background: var(--blue-soft);
+            border-color: rgba(35, 104, 238, 0.28);
+            color: var(--blue-dark);
+        }
+        .answer-chip.is-err {
+            background: var(--orange-soft);
+            border-color: rgba(238, 96, 35, 0.32);
+            color: var(--orange-dark);
+        }
+        .answer-chip small {
+            font-weight: 800;
+            opacity: 0.85;
+        }
+
         body {
             font-family: 'Manrope', -apple-system, sans-serif;
             background-color: var(--bg);
@@ -633,6 +666,19 @@
             submissions: []
         };
 
+        function parseListField(val) {
+            if (Array.isArray(val)) return val;
+            if (typeof val === 'string' && val.trim()) {
+                try {
+                    const parsed = JSON.parse(val);
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+            return [];
+        }
+
         function normalizeSubmission(sub) {
             if (!sub || typeof sub !== 'object') return sub;
             const autoScore = sub.autoScore !== undefined ? sub.autoScore : sub.auto_score;
@@ -643,6 +689,8 @@
             const moduleTitle = sub.moduleTitle !== undefined ? sub.moduleTitle : (sub.module || moduleKey);
             const studentName = sub.studentName !== undefined ? sub.studentName : (sub.student || sub.login);
             const submittedAt = sub.submittedAt !== undefined ? sub.submittedAt : (sub.createdAt || sub.created_at);
+            const draftReview = parseListField(sub.draftReview !== undefined ? sub.draftReview : sub.draft_review_json);
+            const review = parseListField(sub.review !== undefined ? sub.review : sub.review_json);
 
             return {
                 ...sub,
@@ -655,7 +703,9 @@
                 autoScore,
                 autoMaxScore,
                 autoSummary,
-                gradingStatus
+                gradingStatus,
+                draftReview,
+                review
             };
         }
 
@@ -702,6 +752,36 @@
             } catch (e) {
                 return String(rawAnswers || '');
             }
+        }
+
+        function renderAnswersBreakdown(sub) {
+            const items = Array.isArray(sub.review) && sub.review.length
+                ? sub.review
+                : (Array.isArray(sub.draftReview) ? sub.draftReview : []);
+
+            const hasGrades = items.some(it => it && (it.ok === true || it.ok === false));
+            if (!hasGrades) {
+                return `<div class="submission-answers">${escapeHtml(formatAnswersPreview(sub.answers) || 'Ответы отсутствуют')}</div>`;
+            }
+
+            const chips = items
+                .slice()
+                .sort((a, b) => Number(a.q) - Number(b.q))
+                .map(it => {
+                    const q = escapeHtml(it.q ?? '');
+                    const user = escapeHtml(it.user || '—');
+                    if (it.ok === true) {
+                        return `<span class="answer-chip is-ok">№${q}: ${user} <small>✓</small></span>`;
+                    }
+                    if (it.ok === false) {
+                        const corr = it.correct ? ` (ключ: ${escapeHtml(it.correct)})` : '';
+                        return `<span class="answer-chip is-err">№${q}: ${user}${corr} <small>✕</small></span>`;
+                    }
+                    return `<span class="answer-chip">№${q}: ${user}</span>`;
+                })
+                .join('');
+
+            return `<div class="answer-chips">${chips}</div>`;
         }
 
         function getHomeworkBadge(moduleKey, completed, reviews) {
@@ -954,10 +1034,10 @@
                 const student = escapeHtml(sub.studentName || sub.student || sub.login || 'Ученик');
                 const moduleTitle = escapeHtml(sub.moduleTitle || sub.module || getModuleTitle(moduleKey));
                 const submittedAt = sub.submittedAt || sub.createdAt ? escapeHtml(sub.submittedAt || sub.createdAt) : '';
-                const answersPreview = escapeHtml(formatAnswersPreview(sub.answers));
                 const scoreVal = sub.score !== undefined && sub.score !== null ? escapeHtml(sub.score) : '';
                 const commentVal = sub.comment ? escapeHtml(sub.comment) : '';
                 const badgeHtml = renderAutoScoreBadge(sub);
+                const answersHtml = renderAnswersBreakdown(sub);
 
                 return `
                     <div class="review-item submission-card">
@@ -965,7 +1045,7 @@
                             <div class="review-body">
                                 <div class="review-meta">${student}${submittedAt ? ' · ' + submittedAt : ''}</div>
                                 <div class="review-title">${moduleTitle}${badgeHtml}</div>
-                                <div class="submission-answers">${answersPreview || 'Ответы отсутствуют'}</div>
+                                ${answersHtml}
                             </div>
                             <div class="review-controls">
                                 <input
