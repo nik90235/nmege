@@ -249,7 +249,22 @@
         .review-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
         .review-body { flex: 1; min-width: 0; width: 100%; }
         .review-meta { font-size: 12px; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; }
-        .review-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+        .review-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .auto-score-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 800;
+            background: var(--blue-soft);
+            color: var(--blue);
+            vertical-align: middle;
+        }
+        .auto-score-badge.is-verified {
+            background: var(--orange-soft);
+            color: var(--orange);
+        }
         .review-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
         .review-controls input {
             padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px;
@@ -531,7 +546,7 @@
     </main>
 
     <script>
-        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby3gK7EsQa4IG5OQ7SHgj_XeA_bZBPWqOYA3e1TT-soYOsvGWrASblYigID1oAaq-Fs/exec';
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwjnwNn82TzxPsn-vHKhP34J18iT0fIyEyrXXn3OLWaEB7NJIzdxmSDe4wAarKdSaZF/exec';
         const SESSION_KEY = 'nm_ege_session';
         const CACHE_KEY = 'nm_ege_cache';
         const ALLOWED_TABS = ['main', 'theory', 'trainers', 'homework', 'stats', 'review'];
@@ -618,8 +633,37 @@
             submissions: []
         };
 
+        function normalizeSubmission(sub) {
+            if (!sub || typeof sub !== 'object') return sub;
+            const autoScore = sub.autoScore !== undefined ? sub.autoScore : sub.auto_score;
+            const autoMaxScore = sub.autoMaxScore !== undefined ? sub.autoMaxScore : (sub.auto_max_score ?? sub.max_score);
+            const autoSummary = sub.autoSummary !== undefined ? sub.autoSummary : sub.auto_summary;
+            const gradingStatus = sub.gradingStatus !== undefined ? sub.gradingStatus : sub.grading_status;
+            const moduleKey = sub.moduleKey !== undefined ? sub.moduleKey : sub.module_key;
+            const moduleTitle = sub.moduleTitle !== undefined ? sub.moduleTitle : (sub.module || moduleKey);
+            const studentName = sub.studentName !== undefined ? sub.studentName : (sub.student || sub.login);
+            const submittedAt = sub.submittedAt !== undefined ? sub.submittedAt : (sub.createdAt || sub.created_at);
+
+            return {
+                ...sub,
+                id: sub.id || sub.submissionId || '',
+                submissionId: sub.submissionId || sub.id || '',
+                moduleKey: moduleKey || '',
+                moduleTitle: moduleTitle || '',
+                studentName: studentName || '',
+                submittedAt: submittedAt || '',
+                autoScore,
+                autoMaxScore,
+                autoSummary,
+                gradingStatus
+            };
+        }
+
         function saveSessionCache(data, login) {
             try {
+                const normalizedSubmissions = Array.isArray(data.submissions)
+                    ? data.submissions.map(normalizeSubmission)
+                    : [];
                 localStorage.setItem(CACHE_KEY, JSON.stringify({
                     login,
                     name: data.name || '',
@@ -628,14 +672,20 @@
                     currentFocus: data.currentFocus || null,
                     completed: Array.isArray(data.completed) ? data.completed : [],
                     scores: data.scores && typeof data.scores === 'object' ? data.scores : {},
-                    reviews: Array.isArray(data.reviews) ? data.reviews : []
+                    reviews: Array.isArray(data.reviews) ? data.reviews : [],
+                    submissions: normalizedSubmissions
                 }));
             } catch (e) {}
         }
 
         function loadSessionCache() {
             try {
-                return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+                const parsed = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+                if (!parsed) return null;
+                if (Array.isArray(parsed.submissions)) {
+                    parsed.submissions = parsed.submissions.map(normalizeSubmission);
+                }
+                return parsed;
             } catch (e) {
                 return null;
             }
@@ -672,6 +722,21 @@
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
+        }
+
+        function renderAutoScoreBadge(sub) {
+            const rawScore = sub.autoScore !== undefined ? sub.autoScore : sub.auto_score;
+            const rawMax = sub.autoMaxScore !== undefined ? sub.autoMaxScore : (sub.auto_max_score ?? sub.max_score);
+            const rawSummary = sub.autoSummary !== undefined ? sub.autoSummary : sub.auto_summary;
+            const hasScore = rawScore !== undefined && rawScore !== null && String(rawScore) !== '';
+            const summary = rawSummary
+                ? String(rawSummary)
+                : (hasScore ? (rawMax ? `${rawScore}/${rawMax}` : `${rawScore}`) : '');
+            if (!summary) return '';
+            const status = sub.gradingStatus || sub.grading_status || '';
+            const isVerified = status === 'verified' || sub.published === true;
+            const label = isVerified ? 'Итог авто' : 'Предварительно';
+            return `<span class="auto-score-badge ${isVerified ? 'is-verified' : ''}">${label}: ${escapeHtml(summary)}</span>`;
         }
 
         function isUnlocked(key, folderFallback) {
@@ -877,7 +942,7 @@
             const container = document.getElementById('reviewList');
             if (!container) return;
 
-            const submissions = Array.isArray(state.submissions) ? state.submissions : [];
+            const submissions = Array.isArray(state.submissions) ? state.submissions.map(normalizeSubmission) : [];
             if (!submissions.length) {
                 container.innerHTML = '<div class="review-item"><div class="review-title">Нет работ на проверке</div><div class="review-meta">Сданные учениками домашки появятся здесь.</div></div>';
                 return;
@@ -892,13 +957,14 @@
                 const answersPreview = escapeHtml(formatAnswersPreview(sub.answers));
                 const scoreVal = sub.score !== undefined && sub.score !== null ? escapeHtml(sub.score) : '';
                 const commentVal = sub.comment ? escapeHtml(sub.comment) : '';
+                const badgeHtml = renderAutoScoreBadge(sub);
 
                 return `
                     <div class="review-item submission-card">
                         <div class="review-top">
                             <div class="review-body">
                                 <div class="review-meta">${student}${submittedAt ? ' · ' + submittedAt : ''}</div>
-                                <div class="review-title">${moduleTitle}</div>
+                                <div class="review-title">${moduleTitle}${badgeHtml}</div>
                                 <div class="submission-answers">${answersPreview || 'Ответы отсутствуют'}</div>
                             </div>
                             <div class="review-controls">
@@ -975,10 +1041,10 @@
             state.scores = data.scores && typeof data.scores === 'object' ? data.scores : {};
             state.reviews = Array.isArray(data.reviews) ? data.reviews : [];
             if (Array.isArray(data.submissions) && (data.submissions.length > 0 || !keepSubmissions)) {
-                state.submissions = data.submissions;
+                state.submissions = data.submissions.map(normalizeSubmission);
             }
 
-            saveSessionCache(data, state.login);
+            saveSessionCache({ ...data, submissions: state.submissions }, state.login);
 
             document.body.classList.toggle('is-admin', state.role === 'admin');
             const preAdmin = document.getElementById('pre-admin-style');
@@ -1196,7 +1262,7 @@
             const cached = loadSessionCache();
             const hasCached = Boolean(cached && cached.login === session.login);
             if (hasCached) {
-                applySessionData({ ...cached, submissions: [] }, session.login);
+                applySessionData({ ...cached, submissions: cached.submissions || [] }, session.login);
             }
 
             await refreshSessionInBackground(session, hasCached);
