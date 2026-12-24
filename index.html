@@ -308,6 +308,18 @@
             .main-wrapper { margin-left: 0; width: 100%; padding: 16px 16px 86px; }
         }
     </style>
+    <script>
+        (function() {
+            const allowed = ['main', 'theory', 'trainers', 'homework', 'stats', 'review'];
+            const hash = (location.hash || '').replace(/^#/, '').trim();
+            if (allowed.includes(hash) && hash !== 'main') {
+                const style = document.createElement('style');
+                style.id = 'pre-hash-style';
+                style.textContent = '#tab-main { display: none !important; } #tab-' + hash + ' { display: block !important; }';
+                document.head.appendChild(style);
+            }
+        })();
+    </script>
 </head>
 <body>
 
@@ -323,7 +335,7 @@
     </div>
 
     <aside class="sidebar">
-        <a href="#" class="brand-logo" onclick="switchTab('main', document.querySelector('.nav-item')); return false;">
+        <a href="#main" class="brand-logo" onclick="switchTab('main', document.querySelector('.nav-item')); return false;">
             <img src="icon2.png" alt="Логотип НМ" class="brand-logo-img">
             <div class="brand-info">
                 <span class="brand-title">НМ ЕГЭ</span>
@@ -502,6 +514,7 @@
     <script>
         const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwjnwNn82TzxPsn-vHKhP34J18iT0fIyEyrXXn3OLWaEB7NJIzdxmSDe4wAarKdSaZF/exec';
         const SESSION_KEY = 'nm_ege_session';
+        const ALLOWED_TABS = ['main', 'theory', 'trainers', 'homework', 'stats', 'review'];
 
         const THEORY_MODULES = [
             { folder: 'udareniya-dict', task: 'Задание 4', name: 'Словарь ударений', desc: 'Орфоэпические нормы ФИПИ с примерами.', cta: 'Открыть теорию', accent: 'blue', href: 'theory/udareniya/' }
@@ -589,23 +602,8 @@
             return new Set([...completed, ...scored]);
         }
 
-        function isCompleted(key) {
-            return getDoneSet().has(key);
-        }
-
         function getAllHomeworkItems() {
             return HOMEWORK_FOLDERS.flatMap(f => f.items.map(it => ({ ...it, folder: f.folder, badge: f.badge, accent: f.accent })));
-        }
-
-        function pickFocus(slot, explicitKey) {
-            if (slot === 'theory') {
-                return THEORY_MODULES.find(m => m.folder === explicitKey) || THEORY_MODULES[0];
-            }
-            if (slot === 'trainer') {
-                return TRAINER_MODULES.find(m => m.folder === explicitKey) || TRAINER_MODULES[0];
-            }
-            const hwAll = getAllHomeworkItems();
-            return hwAll.find(m => m.key === explicitKey || m.folder === explicitKey) || hwAll[0];
         }
 
         function renderFocus() {
@@ -790,7 +788,6 @@
             return key;
         }
 
-
         function renderReviewList() {
             const container = document.getElementById('reviewList');
             if (!container) return;
@@ -845,6 +842,7 @@
                 `;
             }).join('');
         }
+
         function renderStats() {
             const doneSet = getDoneSet();
             const scores = state.scores || {};
@@ -898,6 +896,7 @@
             renderProgress();
             renderStats();
             renderReviewList();
+            applyHashTab();
         }
 
         async function handleLogin() {
@@ -989,29 +988,37 @@
             location.reload();
         }
 
-        function switchTab(tabName, el) {
+        function getHashTab() {
+            const hash = (location.hash || '').replace(/^#/, '').trim();
+            return ALLOWED_TABS.includes(hash) ? hash : null;
+        }
+
+        function switchTab(tabName, el, syncHash = true) {
+            const safeTab = ALLOWED_TABS.includes(tabName) ? tabName : 'main';
             document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-            const target = document.getElementById('tab-' + tabName);
+            const target = document.getElementById('tab-' + safeTab);
             if (target) target.classList.add('active');
 
-            const navEl = el || document.querySelector(`.nav-item[onclick*="switchTab('${tabName}'"]`);
+            const navEl = el || document.querySelector(`.nav-item[onclick*="switchTab('${safeTab}'"]`);
             if (navEl) navEl.classList.add('active');
 
-            if (history.replaceState) {
-                history.replaceState(null, '', tabName === 'main' ? '#main' : '#' + tabName);
+            if (syncHash && history.replaceState && location.hash !== '#' + safeTab) {
+                history.replaceState(null, '', '#' + safeTab);
             }
         }
 
         function applyHashTab() {
-            const hash = (location.hash || '').replace(/^#/, '').trim();
-            const allowed = ['main', 'theory', 'trainers', 'homework', 'stats', 'review'];
-            if (allowed.includes(hash)) {
-                switchTab(hash);
+            const tab = getHashTab();
+            const preStyle = document.getElementById('pre-hash-style');
+            if (preStyle) preStyle.remove();
+            if (tab) {
+                switchTab(tab, null, false);
             }
         }
 
         (async function init() {
+            applyHashTab();
             renderDailyWord();
             renderFocus();
             renderCatalogs();
@@ -1048,7 +1055,6 @@
                 const data = await res.json();
                 if (data.status === 'success') {
                     applySessionData(data, session.login);
-                    applyHashTab();
                 } else {
                     const msg = String(data.message || '').toLowerCase();
                     if (msg.includes('invalid') || msg.includes('password') || msg.includes('login') || msg.includes('парол') || msg.includes('логин')) {
