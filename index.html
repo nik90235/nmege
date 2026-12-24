@@ -318,6 +318,20 @@
                 style.textContent = '#tab-main { display: none !important; } #tab-' + hash + ' { display: block !important; }';
                 document.head.appendChild(style);
             }
+            try {
+                const rawSession = localStorage.getItem('nm_ege_session');
+                const rawCache = localStorage.getItem('nm_ege_cache');
+                if (rawSession && rawCache) {
+                    const session = JSON.parse(rawSession);
+                    const cache = JSON.parse(rawCache);
+                    if (session && session.login && session.password && cache && cache.login === session.login && String(cache.role || '').toLowerCase() === 'admin') {
+                        const adminStyle = document.createElement('style');
+                        adminStyle.id = 'pre-admin-style';
+                        adminStyle.textContent = '.nav-item.admin-only { display: flex !important; }';
+                        document.head.appendChild(adminStyle);
+                    }
+                }
+            } catch (e) {}
         })();
     </script>
 </head>
@@ -514,6 +528,7 @@
     <script>
         const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwjnwNn82TzxPsn-vHKhP34J18iT0fIyEyrXXn3OLWaEB7NJIzdxmSDe4wAarKdSaZF/exec';
         const SESSION_KEY = 'nm_ege_session';
+        const CACHE_KEY = 'nm_ege_cache';
         const ALLOWED_TABS = ['main', 'theory', 'trainers', 'homework', 'stats', 'review'];
 
         const THEORY_MODULES = [
@@ -556,6 +571,29 @@
             submissions: []
         };
 
+        function saveSessionCache(data, login) {
+            try {
+                localStorage.setItem(CACHE_KEY, JSON.stringify({
+                    login,
+                    name: data.name || '',
+                    role: data.role || 'student',
+                    permissions: data.permissions || null,
+                    currentFocus: data.currentFocus || null,
+                    completed: Array.isArray(data.completed) ? data.completed : [],
+                    scores: data.scores && typeof data.scores === 'object' ? data.scores : {},
+                    reviews: Array.isArray(data.reviews) ? data.reviews : []
+                }));
+            } catch (e) {}
+        }
+
+        function loadSessionCache() {
+            try {
+                return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+            } catch (e) {
+                return null;
+            }
+        }
+
         function formatAnswersPreview(rawAnswers) {
             try {
                 const obj = typeof rawAnswers === 'string' ? JSON.parse(rawAnswers) : rawAnswers;
@@ -569,7 +607,7 @@
             }
         }
 
-        function getHomeworkBadge(moduleKey, completed, reviews, sessionLogin) {
+        function getHomeworkBadge(moduleKey, completed, reviews) {
             const isDone = Array.isArray(completed) && completed.includes(moduleKey);
             const pending = (reviews || []).find(r => r.moduleKey === moduleKey && !r.published);
             if (pending) {
@@ -686,7 +724,7 @@
                 const folderLocked = !isUnlocked(folder.folder, folder.folder);
                 const folderDoneCount = folder.items.filter(it => doneSet.has(it.key)).length;
                 const folderPendingCount = folder.items.filter(it => {
-                    const badge = getHomeworkBadge(it.key, state.completed, state.reviews, state.login);
+                    const badge = getHomeworkBadge(it.key, state.completed, state.reviews);
                     return badge.tone === 'pending';
                 }).length;
 
@@ -696,7 +734,7 @@
 
                 const itemsHtml = folder.items.map(it => {
                     const locked = folderLocked || !isUnlocked(it.key, folder.folder);
-                    const badge = getHomeworkBadge(it.key, state.completed, state.reviews, state.login);
+                    const badge = getHomeworkBadge(it.key, state.completed, state.reviews);
                     const score = state.scores && state.scores[it.key] !== undefined ? `Балл: ${state.scores[it.key]}` : '';
                     const statusClass = badge.tone === 'done' ? 'status-done' : (badge.tone === 'pending' ? 'status-pending' : 'status-idle');
 
@@ -749,7 +787,7 @@
             const doneSet = getDoneSet();
             const doneCount = uniqueKeys.filter(k => doneSet.has(k)).length;
             const pendingCount = getAllHomeworkItems().filter(it => {
-                const badge = getHomeworkBadge(it.key, state.completed, state.reviews, state.login);
+                const badge = getHomeworkBadge(it.key, state.completed, state.reviews);
                 return badge.tone === 'pending';
             }).length;
             const total = uniqueKeys.length || 1;
@@ -873,7 +911,8 @@
             document.getElementById('dailyWordDesc').textContent = item.desc;
         }
 
-        function applySessionData(data, login) {
+        function applySessionData(data, login, options = {}) {
+            const keepSubmissions = options.keepSubmissions && Array.isArray(state.submissions) && state.submissions.length > 0;
             state.login = login || state.login || '';
             state.role = (data.role || 'student').toLowerCase();
             state.permissions = data.permissions || null;
@@ -881,9 +920,16 @@
             state.completed = Array.isArray(data.completed) ? data.completed : [];
             state.scores = data.scores && typeof data.scores === 'object' ? data.scores : {};
             state.reviews = Array.isArray(data.reviews) ? data.reviews : [];
-            state.submissions = Array.isArray(data.submissions) ? data.submissions : [];
+            if (Array.isArray(data.submissions) && (data.submissions.length > 0 || !keepSubmissions)) {
+                state.submissions = data.submissions;
+            }
+
+            saveSessionCache(data, state.login);
 
             document.body.classList.toggle('is-admin', state.role === 'admin');
+            const preAdmin = document.getElementById('pre-admin-style');
+            if (preAdmin) preAdmin.remove();
+
             const displayName = data.name || state.login || 'Ученик';
             document.getElementById('studentNameDisplay').textContent = displayName;
             document.getElementById('welcomeName').textContent = displayName;
@@ -925,7 +971,7 @@
                 localStorage.setItem(SESSION_KEY, JSON.stringify({ login, password }));
                 applySessionData(data, login);
             } catch (e) {
-                errEl.textContent = 'Ошибка соединения с сервером';
+                errEl.textContent = e.message || 'Ошибка соединения с сервером';
                 errEl.style.display = 'block';
             } finally {
                 btn.disabled = false;
@@ -985,6 +1031,7 @@
 
         function logout() {
             localStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem(CACHE_KEY);
             location.reload();
         }
 
@@ -1017,6 +1064,50 @@
             }
         }
 
+        async function refreshSessionInBackground(session, hasCached) {
+            try {
+                const url = `${SCRIPT_URL}?action=login&login=${encodeURIComponent(session.login)}&password=${encodeURIComponent(session.password)}`;
+                const res = await fetch(url);
+                if (!res.ok) {
+                    throw new Error('HTTP ' + res.status);
+                }
+                const data = await res.json();
+                if (data.status === 'success') {
+                    applySessionData(data, session.login, { keepSubmissions: hasCached });
+                    return;
+                }
+
+                const msg = String(data.message || '').toLowerCase();
+                const isAuthRejected = msg.includes('invalid') || msg.includes('password') || msg.includes('login') || msg.includes('парол') || msg.includes('логин');
+                if (isAuthRejected) {
+                    localStorage.removeItem(SESSION_KEY);
+                    localStorage.removeItem(CACHE_KEY);
+                }
+
+                if (!hasCached || isAuthRejected) {
+                    const errEl = document.getElementById('authError');
+                    if (errEl && data.message) {
+                        errEl.textContent = data.message;
+                        errEl.style.display = 'block';
+                    }
+                    document.getElementById('authOverlay').style.display = 'flex';
+                }
+            } catch (e) {
+                if (!hasCached) {
+                    const errEl = document.getElementById('authError');
+                    if (errEl) {
+                        errEl.textContent = 'Не удалось обновить сессию (проверьте сеть). Нажмите «Войти» для повтора.';
+                        errEl.style.display = 'block';
+                    }
+                    const loginInput = document.getElementById('loginInput');
+                    const passInput = document.getElementById('passInput');
+                    if (loginInput && !loginInput.value) loginInput.value = session.login;
+                    if (passInput && !passInput.value) passInput.value = session.password;
+                    document.getElementById('authOverlay').style.display = 'flex';
+                }
+            }
+        }
+
         (async function init() {
             applyHashTab();
             renderDailyWord();
@@ -1036,49 +1127,25 @@
                 session = JSON.parse(rawSession);
             } catch (e) {
                 localStorage.removeItem(SESSION_KEY);
+                localStorage.removeItem(CACHE_KEY);
                 document.getElementById('authOverlay').style.display = 'flex';
                 return;
             }
 
             if (!session || !session.login || !session.password) {
                 localStorage.removeItem(SESSION_KEY);
+                localStorage.removeItem(CACHE_KEY);
                 document.getElementById('authOverlay').style.display = 'flex';
                 return;
             }
 
-            try {
-                const url = `${SCRIPT_URL}?action=login&login=${encodeURIComponent(session.login)}&password=${encodeURIComponent(session.password)}`;
-                const res = await fetch(url);
-                if (!res.ok) {
-                    throw new Error('HTTP ' + res.status);
-                }
-                const data = await res.json();
-                if (data.status === 'success') {
-                    applySessionData(data, session.login);
-                } else {
-                    const msg = String(data.message || '').toLowerCase();
-                    if (msg.includes('invalid') || msg.includes('password') || msg.includes('login') || msg.includes('парол') || msg.includes('логин')) {
-                        localStorage.removeItem(SESSION_KEY);
-                    }
-                    const errEl = document.getElementById('authError');
-                    if (errEl && data.message) {
-                        errEl.textContent = data.message;
-                        errEl.style.display = 'block';
-                    }
-                    document.getElementById('authOverlay').style.display = 'flex';
-                }
-            } catch (e) {
-                const errEl = document.getElementById('authError');
-                if (errEl) {
-                    errEl.textContent = 'Не удалось обновить сессию (проверьте сеть). Нажмите «Войти» для повтора.';
-                    errEl.style.display = 'block';
-                }
-                const loginInput = document.getElementById('loginInput');
-                const passInput = document.getElementById('passInput');
-                if (loginInput && !loginInput.value) loginInput.value = session.login;
-                if (passInput && !passInput.value) passInput.value = session.password;
-                document.getElementById('authOverlay').style.display = 'flex';
+            const cached = loadSessionCache();
+            const hasCached = Boolean(cached && cached.login === session.login);
+            if (hasCached) {
+                applySessionData({ ...cached, submissions: [] }, session.login);
             }
+
+            await refreshSessionInBackground(session, hasCached);
         })();
     </script>
 </body>
