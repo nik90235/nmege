@@ -994,7 +994,21 @@
             document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
             const target = document.getElementById('tab-' + tabName);
             if (target) target.classList.add('active');
-            if (el) el.classList.add('active');
+
+            const navEl = el || document.querySelector(`.nav-item[onclick*="switchTab('${tabName}'"]`);
+            if (navEl) navEl.classList.add('active');
+
+            if (history.replaceState) {
+                history.replaceState(null, '', tabName === 'main' ? '#main' : '#' + tabName);
+            }
+        }
+
+        function applyHashTab() {
+            const hash = (location.hash || '').replace(/^#/, '').trim();
+            const allowed = ['main', 'theory', 'trainers', 'homework', 'stats', 'review'];
+            if (allowed.includes(hash)) {
+                switchTab(hash);
+            }
         }
 
         (async function init() {
@@ -1002,6 +1016,7 @@
             renderFocus();
             renderCatalogs();
             renderProgress();
+            window.addEventListener('hashchange', applyHashTab);
 
             const rawSession = localStorage.getItem(SESSION_KEY);
             if (!rawSession) {
@@ -1033,6 +1048,7 @@
                 const data = await res.json();
                 if (data.status === 'success') {
                     applySessionData(data, session.login);
+                    applyHashTab();
                 } else {
                     const msg = String(data.message || '').toLowerCase();
                     if (msg.includes('invalid') || msg.includes('password') || msg.includes('login') || msg.includes('парол') || msg.includes('логин')) {
