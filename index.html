@@ -35,6 +35,26 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
+        .submission-card,
+        .submission-card *,
+        .review-item,
+        .review-item * {
+            min-width: 0;
+        }
+
+        .submission-answers {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            white-space: pre-wrap;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 13px;
+            color: var(--text);
+            margin-top: 6px;
+        }
+
         body {
             font-family: 'Manrope', -apple-system, sans-serif;
             background-color: var(--bg);
@@ -188,6 +208,8 @@
         .catalog-card[data-accent="orange"]:hover { border-color: var(--orange); }
         .catalog-card.locked { opacity: 0.6; pointer-events: none; background: #F8FAFC; }
         .status-done { color: var(--blue); font-size: 12px; font-weight: 800; }
+        .status-pending { color: var(--orange); font-size: 12px; font-weight: 800; }
+        .status-idle { color: var(--text-muted); font-size: 12px; font-weight: 700; }
 
         /* --- ПОДПАПКИ В ДОМАШКАХ --- */
         .hw-folders { display: flex; flex-direction: column; gap: 14px; }
@@ -222,11 +244,12 @@
         .review-list { display: flex; flex-direction: column; gap: 14px; }
         .review-item {
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
-            padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap;
+            padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; overflow: hidden;
         }
+        .review-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
+        .review-body { flex: 1; min-width: 0; width: 100%; }
         .review-meta { font-size: 12px; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; }
         .review-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
-        .review-answers { font-size: 13px; color: var(--text-muted); }
         .review-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
         .review-controls input {
             padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px;
@@ -342,7 +365,6 @@
     </aside>
 
     <main class="main-wrapper">
-
         <div class="top-bar">
             <div id="userPanel" class="user-panel" style="display: none;">
                 <span class="user-avatar" id="userAvatar">У</span>
@@ -475,11 +497,11 @@
             </div>
             <div class="review-list" id="reviewList"></div>
         </div>
-
     </main>
 
     <script>
         const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwjnwNn82TzxPsn-vHKhP34J18iT0fIyEyrXXn3OLWaEB7NJIzdxmSDe4wAarKdSaZF/exec';
+        const SESSION_KEY = 'nm_ege_session';
 
         const THEORY_MODULES = [
             { folder: 'udareniya-dict', task: 'Задание 4', name: 'Словарь ударений', desc: 'Орфоэпические нормы ФИПИ с примерами.', cta: 'Открыть теорию', accent: 'blue', href: 'theory/udareniya/' }
@@ -511,13 +533,48 @@
         ];
 
         let state = {
+            login: '',
             permissions: null,
             currentFocus: null,
             completed: [],
             scores: {},
+            reviews: [],
             role: 'student',
             submissions: []
         };
+
+        function formatAnswersPreview(rawAnswers) {
+            try {
+                const obj = typeof rawAnswers === 'string' ? JSON.parse(rawAnswers) : rawAnswers;
+                if (!obj || typeof obj !== 'object') return String(rawAnswers || '');
+                return Object.keys(obj)
+                    .sort((a, b) => Number(a) - Number(b))
+                    .map(k => `${k}: ${obj[k] || '—'}`)
+                    .join(' · ');
+            } catch (e) {
+                return String(rawAnswers || '');
+            }
+        }
+
+        function getHomeworkBadge(moduleKey, completed, reviews, sessionLogin) {
+            const isDone = Array.isArray(completed) && completed.includes(moduleKey);
+            const pending = (reviews || []).find(r => r.moduleKey === moduleKey && !r.published);
+            if (pending) {
+                return { text: `На проверке (${sessionLogin || 'ученик'})`, tone: 'pending' };
+            }
+            if (isDone) {
+                return { text: 'Проверено', tone: 'done' };
+            }
+            return { text: 'Не сдано', tone: 'idle' };
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
 
         function isUnlocked(key, folderFallback) {
             if (!state.permissions) return true;
@@ -559,92 +616,102 @@
 
             const cards = [
                 { role: 'Изучить теорию', task: theory.task, name: theory.name, desc: theory.desc, cta: theory.cta, accent: 'blue', href: theory.href, key: theory.folder, folder: theory.folder },
-                { role: 'Отработать навык', task: trainer.task, name: trainer.name, desc: trainer.desc, cta: trainer.cta, accent: 'orange', href: trainer.href, key: trainer.folder, folder: trainer.folder },
-                { role: 'Сдать домашку', task: hw.badge, name: hw.name, desc: hw.desc, cta: hw.cta, accent: hw.accent, href: hw.href, key: hw.key, folder: hw.folder }
+                { role: 'Закрепить навык', task: trainer.task, name: trainer.name, desc: trainer.desc, cta: trainer.cta, accent: 'orange', href: trainer.href, key: trainer.folder, folder: trainer.folder },
+                { role: 'Проверить себя', task: hw.badge, name: hw.name, desc: hw.desc, cta: hw.cta, accent: 'blue', href: hw.href, key: hw.key, folder: hw.folder }
             ];
 
-            document.getElementById('focusGrid').innerHTML = cards.map(m => {
-                const locked = !isUnlocked(m.key, m.folder);
-                const done = isCompleted(m.key);
+            document.getElementById('focusGrid').innerHTML = cards.map(c => {
+                const locked = !isUnlocked(c.key, c.folder);
                 return `
-                    <a href="${m.href}" data-folder="${m.key}" data-accent="${m.accent}" class="focus-card ${locked ? 'locked' : ''}">
+                    <a class="focus-card ${locked ? 'locked' : ''}" data-accent="${c.accent}" href="${locked ? '#' : c.href}">
                         <div class="focus-badge-row">
-                            <span class="focus-role">${m.role}</span>
-                            <span class="focus-task-num">${m.task} ${done ? '✓' : locked ? '🔒' : ''}</span>
+                            <span class="focus-role">${c.role}</span>
+                            <span class="focus-task-num">${c.task}</span>
                         </div>
-                        <div class="focus-title">${m.name}</div>
-                        <div class="focus-desc">${m.desc}</div>
-                        <div class="focus-cta">
-                            <span>${locked ? 'Доступ закрыт' : done ? 'Повторить' : m.cta}</span>
-                            <span>→</span>
-                        </div>
+                        <div class="focus-title">${c.name}</div>
+                        <div class="focus-desc">${c.desc}</div>
+                        <div class="focus-cta"><span>${locked ? 'Доступ закрыт' : c.cta}</span><span>→</span></div>
                     </a>
                 `;
             }).join('');
         }
 
-        function renderSimpleGrid(targetId, items) {
-            document.getElementById(targetId).innerHTML = items.map(m => {
-                const locked = !isUnlocked(m.folder);
-                const done = isCompleted(m.folder);
+        function renderCatalogs() {
+            const doneSet = getDoneSet();
+
+            document.getElementById('theoryGrid').innerHTML = THEORY_MODULES.map(m => {
+                const locked = !isUnlocked(m.folder, m.folder);
+                const done = doneSet.has(m.folder);
                 return `
-                    <a href="${m.href}" data-folder="${m.folder}" data-accent="${m.accent}" class="catalog-card ${locked ? 'locked' : ''}">
-                        <div class="focus-badge-row">
-                            <span class="focus-role">${m.task}</span>
-                            <span class="status-done">${done ? 'Пройдено ✓' : locked ? '🔒' : ''}</span>
-                        </div>
-                        <div class="focus-title" style="font-size:16px;">${m.name}</div>
-                        <div class="focus-desc" style="margin-bottom:14px;">${m.desc}</div>
-                        <div class="focus-cta" style="padding-top:10px;">
-                            <span>${locked ? 'Закрыто' : m.cta}</span>
-                            <span>→</span>
+                    <a class="catalog-card ${locked ? 'locked' : ''}" data-accent="${m.accent}" href="${locked ? '#' : m.href}">
+                        <div style="font-size:11px;font-weight:800;color:var(--blue);margin-bottom:6px;">${m.task}</div>
+                        <div style="font-size:17px;font-weight:800;margin-bottom:6px;">${m.name}</div>
+                        <div style="font-size:13px;color:var(--text-muted);margin-bottom:14px;flex-grow:1;">${m.desc}</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--blue);">
+                            <span>${locked ? 'Закрыто' : m.cta + ' →'}</span>
+                            <span class="${done ? 'status-done' : ''}">${done ? '✓ Пройдено' : ''}</span>
                         </div>
                     </a>
                 `;
             }).join('');
-        }
 
-        function renderHomeworkFolders() {
-            const container = document.getElementById('homeworkFolders');
-            const openSet = new Set(
-                Array.from(container.querySelectorAll('.hw-folder.open')).map(el => el.dataset.folder)
-            );
-            if (!openSet.size && HOMEWORK_FOLDERS.length) openSet.add(HOMEWORK_FOLDERS[0].folder);
+            document.getElementById('trainersGrid').innerHTML = TRAINER_MODULES.map(m => {
+                const locked = !isUnlocked(m.folder, m.folder);
+                const done = doneSet.has(m.folder);
+                return `
+                    <a class="catalog-card ${locked ? 'locked' : ''}" data-accent="${m.accent}" href="${locked ? '#' : m.href}">
+                        <div style="font-size:11px;font-weight:800;color:var(--orange);margin-bottom:6px;">${m.task}</div>
+                        <div style="font-size:17px;font-weight:800;margin-bottom:6px;">${m.name}</div>
+                        <div style="font-size:13px;color:var(--text-muted);margin-bottom:14px;flex-grow:1;">${m.desc}</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--orange);">
+                            <span>${locked ? 'Закрыто' : m.cta + ' →'}</span>
+                            <span class="${done ? 'status-done' : ''}">${done ? '✓ Пройдено' : ''}</span>
+                        </div>
+                    </a>
+                `;
+            }).join('');
 
-            container.innerHTML = HOMEWORK_FOLDERS.map(folder => {
-                const folderLocked = !isUnlocked(folder.folder);
-                const doneInFolder = folder.items.filter(it => isCompleted(it.key)).length;
-                const isOpen = openSet.has(folder.folder) && !folderLocked;
+            document.getElementById('homeworkFolders').innerHTML = HOMEWORK_FOLDERS.map((folder, idx) => {
+                const folderLocked = !isUnlocked(folder.folder, folder.folder);
+                const folderDoneCount = folder.items.filter(it => doneSet.has(it.key)).length;
+                const folderPendingCount = folder.items.filter(it => {
+                    const badge = getHomeworkBadge(it.key, state.completed, state.reviews, state.login);
+                    return badge.tone === 'pending';
+                }).length;
+
+                const metaText = folderPendingCount > 0
+                    ? `${folderDoneCount} / ${folder.items.length} проверено · ${folderPendingCount} на проверке`
+                    : `${folderDoneCount} / ${folder.items.length} сдано`;
 
                 const itemsHtml = folder.items.map(it => {
-                    const locked = !isUnlocked(it.key, folder.folder);
-                    const done = isCompleted(it.key);
+                    const locked = folderLocked || !isUnlocked(it.key, folder.folder);
+                    const badge = getHomeworkBadge(it.key, state.completed, state.reviews, state.login);
+                    const score = state.scores && state.scores[it.key] !== undefined ? `Балл: ${state.scores[it.key]}` : '';
+                    const statusClass = badge.tone === 'done' ? 'status-done' : (badge.tone === 'pending' ? 'status-pending' : 'status-idle');
+
                     return `
-                        <a href="${it.href}" data-folder="${it.key}" data-accent="${folder.accent}" class="catalog-card ${locked ? 'locked' : ''}">
-                            <div class="focus-badge-row">
-                                <span class="focus-role">Задание ${it.label}</span>
-                                <span class="status-done">${done ? 'Сдано ✓' : locked ? '🔒' : ''}</span>
-                            </div>
-                            <div class="focus-title" style="font-size:16px;">${it.name}</div>
-                            <div class="focus-desc" style="margin-bottom:14px;">${it.desc}</div>
-                            <div class="focus-cta" style="padding-top:10px;">
-                                <span>${locked ? 'Закрыто' : it.cta}</span>
-                                <span>→</span>
+                        <a class="catalog-card ${locked ? 'locked' : ''}" data-accent="${folder.accent}" href="${locked ? '#' : it.href}">
+                            <div style="font-size:11px;font-weight:800;color:var(--orange);margin-bottom:6px;">Задание ${it.label}</div>
+                            <div style="font-size:17px;font-weight:800;margin-bottom:6px;">${it.name}</div>
+                            <div style="font-size:13px;color:var(--text-muted);margin-bottom:14px;flex-grow:1;">${it.desc}</div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--orange);">
+                                <span>${locked ? 'Закрыто' : it.cta + ' →'}</span>
+                                <span class="${statusClass}">${escapeHtml(badge.text)}${score ? ' · ' + escapeHtml(score) : ''}</span>
                             </div>
                         </a>
                     `;
                 }).join('');
 
                 return `
-                    <div class="hw-folder ${isOpen ? 'open' : ''} ${folderLocked ? 'locked' : ''}" data-folder="${folder.folder}" data-accent="${folder.accent}">
-                        <button type="button" class="hw-folder-header" onclick="toggleFolder('${folder.folder}')">
+                    <div class="hw-folder ${idx === 0 ? 'open' : ''} ${folderLocked ? 'locked' : ''}" id="hw-folder-${folder.folder}">
+                        <button class="hw-folder-header" onclick="toggleHwFolder('${folder.folder}', ${folderLocked})">
                             <div class="hw-folder-left">
                                 <span class="hw-folder-badge">${folder.badge}</span>
                                 <span class="hw-folder-title">${folder.title}</span>
                             </div>
                             <div class="hw-folder-meta">
-                                <span>${folderLocked ? '🔒 Закрыто' : `${doneInFolder} / ${folder.items.length} сдано`}</span>
-                                <span class="hw-chevron">▾</span>
+                                <span>${metaText}</span>
+                                <svg class="hw-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
                             </div>
                         </button>
                         <div class="hw-folder-body">
@@ -655,227 +722,233 @@
             }).join('');
         }
 
-        function toggleFolder(folderKey) {
-            const el = document.querySelector(`.hw-folder[data-folder="${folderKey}"]`);
-            if (!el || el.classList.contains('locked')) return;
-            el.classList.toggle('open');
+        function toggleHwFolder(folderKey, locked) {
+            if (locked) return;
+            const el = document.getElementById('hw-folder-' + folderKey);
+            if (el) el.classList.toggle('open');
+        }
+
+        function renderProgress() {
+            const allKeys = [
+                ...THEORY_MODULES.map(m => m.folder),
+                ...TRAINER_MODULES.map(m => m.folder),
+                ...getAllHomeworkItems().map(m => m.key)
+            ];
+            const uniqueKeys = [...new Set(allKeys)];
+            const doneSet = getDoneSet();
+            const doneCount = uniqueKeys.filter(k => doneSet.has(k)).length;
+            const pendingCount = getAllHomeworkItems().filter(it => {
+                const badge = getHomeworkBadge(it.key, state.completed, state.reviews, state.login);
+                return badge.tone === 'pending';
+            }).length;
+            const total = uniqueKeys.length || 1;
+            const pct = Math.round((doneCount / total) * 100);
+
+            document.getElementById('progressText').textContent = pct + '%';
+            document.getElementById('progressBar').style.width = pct + '%';
+            document.getElementById('progressMeta').textContent = pendingCount > 0
+                ? `Пройдено ${doneCount} из ${uniqueKeys.length} модулей и ДЗ · На проверке: ${pendingCount}`
+                : `Пройдено ${doneCount} из ${uniqueKeys.length} модулей и ДЗ`;
+
+            document.getElementById('progressCubes').innerHTML = uniqueKeys.map((key, i) => {
+                const isDone = doneSet.has(key);
+                const top = isDone ? '#4C87F5' : '#FFFFFF';
+                const left = isDone ? '#184EC0' : '#E2E8F0';
+                const right = isDone ? '#2368EE' : '#F1F5F9';
+                const stroke = isDone ? '#184EC0' : '#CBD5E1';
+                return `
+                    <svg class="iso-cube" viewBox="0 0 44 48" title="${key}">
+                        <polygon points="22,3 41,13 22,23 3,13" fill="${top}" stroke="${stroke}" stroke-width="1.2"/>
+                        <polygon points="3,13 22,23 22,44 3,34" fill="${left}" stroke="${stroke}" stroke-width="1.2"/>
+                        <polygon points="22,23 41,13 41,34 22,44" fill="${right}" stroke="${stroke}" stroke-width="1.2"/>
+                        <text x="22" y="34" text-anchor="middle" fill="${isDone ? '#FFFFFF' : '#64748B'}" font-size="10" font-weight="800">${i + 1}</text>
+                    </svg>
+                `;
+            }).join('');
         }
 
         function renderStats() {
-            const all = [
-                ...THEORY_MODULES.map(m => ({ key: m.folder, task: m.task, name: m.name, accent: m.accent })),
-                ...TRAINER_MODULES.map(m => ({ key: m.folder, task: m.task, name: m.name, accent: m.accent })),
-                ...getAllHomeworkItems().map(m => ({ key: m.key, task: `Задание ${m.label}`, name: m.name, accent: m.accent }))
-            ];
+            const doneSet = getDoneSet();
+            const scores = state.scores || {};
+            const rows = [...doneSet];
+            if (!rows.length) {
+                document.getElementById('statsGrid').innerHTML = '<div class="catalog-card">Пока нет завершённых модулей.</div>';
+                return;
+            }
+            document.getElementById('statsGrid').innerHTML = rows.map(key => `
+                <div class="catalog-card">
+                    <div style="font-size:15px;font-weight:800;margin-bottom:4px;">${escapeHtml(key)}</div>
+                    <div style="font-size:13px;color:var(--text-muted);">${scores[key] !== undefined ? 'Балл: ' + escapeHtml(scores[key]) : 'Отмечено как пройденное'}</div>
+                </div>
+            `).join('');
+        }
 
-            document.getElementById('statsGrid').innerHTML = all.map(m => {
-                const done = isCompleted(m.key);
-                const score = state.scores && state.scores[m.key] !== undefined ? `${state.scores[m.key]} бал.` : '—';
+        function renderReviewList() {
+            const list = state.submissions || [];
+            if (!list.length) {
+                document.getElementById('reviewList').innerHTML = '<div class="review-item submission-card">Отправленных работ пока нет.</div>';
+                return;
+            }
+            document.getElementById('reviewList').innerHTML = list.map(sub => {
+                const formattedAnswers = formatAnswersPreview(sub.answers);
                 return `
-                    <div class="catalog-card" data-accent="${m.accent}">
-                        <div class="focus-badge-row">
-                            <span class="focus-role">${m.task}</span>
-                            <span class="status-done">${done ? 'Зачтено' : 'В очереди'}</span>
+                    <div class="review-item submission-card">
+                        <div class="review-top">
+                            <div class="review-body">
+                                <div class="review-meta">${escapeHtml(sub.student || sub.login)} (${escapeHtml(sub.login || '')}) · ${escapeHtml(sub.module || sub.moduleKey)} · ${escapeHtml(sub.status || 'pending')}</div>
+                                <div class="review-title">${escapeHtml(sub.module || sub.moduleKey)}</div>
+                                <div class="submission-answers"><b>Ответы на проверку:</b> ${escapeHtml(formattedAnswers)}</div>
+                            </div>
+                            <div class="review-controls">
+                                <input class="score-input" id="score-${escapeHtml(sub.id)}" type="text" placeholder="Балл" value="${escapeHtml(sub.score ?? '')}">
+                                <input class="comment-input" id="comment-${escapeHtml(sub.id)}" type="text" placeholder="Комментарий" value="${escapeHtml(sub.comment ?? '')}">
+                                <button class="btn-grade" onclick="gradeSubmission('${escapeHtml(sub.id)}')">Сохранить</button>
+                            </div>
                         </div>
-                        <div class="focus-title" style="font-size:16px;">${m.name}</div>
-                        <div class="focus-desc" style="margin-bottom:0;">Результат: <b>${score}</b></div>
                     </div>
                 `;
             }).join('');
         }
 
-        function renderReview() {
-            const list = state.submissions && state.submissions.length ? state.submissions : [
-                { id: 'demo-1', student: 'Анна', module: 'ДЗ: Ударения', answers: '1: А, 2: В, 3: Б...', score: '', comment: '' }
-            ];
-
-            document.getElementById('reviewList').innerHTML = list.map(item => `
-                <div class="review-item" data-sub-id="${item.id}">
-                    <div>
-                        <div class="review-meta">${item.student} · ${item.module}</div>
-                        <div class="review-title">Ответы на проверку</div>
-                        <div class="review-answers">${item.answers}</div>
-                    </div>
-                    <div class="review-controls">
-                        <input type="text" class="score-input" placeholder="Балл" value="${item.score || ''}">
-                        <input type="text" class="comment-input" placeholder="Комментарий" value="${item.comment || ''}">
-                        <button class="btn-grade" onclick="submitGrade('${item.id}', this)">Сохранить</button>
-                    </div>
-                </div>
-            `).join('');
+        function renderDailyWord() {
+            const idx = new Date().getDate() % DAILY_WORDS.length;
+            const item = DAILY_WORDS[idx];
+            document.getElementById('dailyWord').innerHTML = item.word;
+            document.getElementById('dailyWordDesc').textContent = item.desc;
         }
 
-        async function submitGrade(subId, btn) {
-            const row = btn.closest('.review-item');
-            const score = row.querySelector('.score-input').value.trim();
-            const comment = row.querySelector('.comment-input').value.trim();
-            const session = JSON.parse(localStorage.getItem('student_session') || '{}');
+        function applySessionData(data, login) {
+            state.login = login || state.login || '';
+            state.role = (data.role || 'student').toLowerCase();
+            state.permissions = data.permissions || null;
+            state.currentFocus = data.currentFocus || null;
+            state.completed = Array.isArray(data.completed) ? data.completed : [];
+            state.scores = data.scores && typeof data.scores === 'object' ? data.scores : {};
+            state.reviews = Array.isArray(data.reviews) ? data.reviews : [];
+            state.submissions = Array.isArray(data.submissions) ? data.submissions : [];
+
+            document.body.classList.toggle('is-admin', state.role === 'admin');
+            const displayName = data.name || state.login || 'Ученик';
+            document.getElementById('studentNameDisplay').textContent = displayName;
+            document.getElementById('welcomeName').textContent = displayName;
+            document.getElementById('userAvatar').textContent = String(displayName).charAt(0).toUpperCase() || 'У';
+            document.getElementById('userPanel').style.display = 'flex';
+            document.getElementById('authOverlay').style.display = 'none';
+
+            renderFocus();
+            renderCatalogs();
+            renderProgress();
+            renderStats();
+            renderReviewList();
+        }
+
+        async function handleLogin() {
+            const login = document.getElementById('loginInput').value.trim();
+            const password = document.getElementById('passInput').value;
+            const errEl = document.getElementById('authError');
+            const btn = document.getElementById('loginBtn');
+
+            errEl.style.display = 'none';
+            if (!login || !password) {
+                errEl.textContent = 'Введите логин и пароль';
+                errEl.style.display = 'block';
+                return;
+            }
+
             btn.disabled = true;
-            btn.innerText = '...';
+            btn.textContent = 'Входим...';
 
             try {
-                await fetch(SCRIPT_URL, {
+                const url = `${SCRIPT_URL}?action=login&login=${encodeURIComponent(login)}&password=${encodeURIComponent(password)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.status !== 'success') {
+                    throw new Error(data.message || 'Ошибка входа');
+                }
+                localStorage.setItem(SESSION_KEY, JSON.stringify({ login, password }));
+                applySessionData(data, login);
+            } catch (e) {
+                errEl.textContent = 'Ошибка соединения с сервером';
+                errEl.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Войти';
+            }
+        }
+
+        async function gradeSubmission(submissionId) {
+            const rawSession = localStorage.getItem(SESSION_KEY);
+            if (!rawSession) return;
+            const session = JSON.parse(rawSession);
+            const score = document.getElementById('score-' + submissionId)?.value ?? '';
+            const comment = document.getElementById('comment-' + submissionId)?.value ?? '';
+
+            try {
+                const res = await fetch(SCRIPT_URL, {
                     method: 'POST',
                     body: JSON.stringify({
                         action: 'grade',
                         login: session.login,
                         password: session.password,
-                        submissionId: subId,
+                        submissionId,
                         score,
                         comment,
                         publish: true
                     })
                 });
-                btn.innerText = 'Сохранено ✓';
-            } catch (e) {
-                btn.innerText = 'Ошибка';
-            } finally {
-                setTimeout(() => { btn.disabled = false; btn.innerText = 'Сохранить'; }, 1400);
-            }
-        }
-
-        function renderCubes(percent) {
-            const totalCubes = 5;
-            const filled = Math.round((percent / 100) * totalCubes);
-            let html = '';
-
-            for (let i = 0; i < totalCubes; i++) {
-                let top = '#FFFFFF', left = '#CBD5E1', right = '#E2E8F0', stroke = '#CBD5E1';
-                if (i < filled) {
-                    const isBlue = i < 3;
-                    top = isBlue ? '#4C87F5' : '#F4824E';
-                    left = isBlue ? '#184EC0' : '#D14E16';
-                    right = isBlue ? '#2368EE' : '#EE6023';
-                    stroke = 'none';
+                const data = await res.json();
+                if (data.status === 'success') {
+                    const url = `${SCRIPT_URL}?action=login&login=${encodeURIComponent(session.login)}&password=${encodeURIComponent(session.password)}`;
+                    const refreshRes = await fetch(url);
+                    const refreshData = await refreshRes.json();
+                    if (refreshData.status === 'success') {
+                        applySessionData(refreshData, session.login);
+                    }
                 }
-                html += `<svg class="iso-cube" viewBox="0 0 100 115">
-                    <polygon points="50,5 90,28 50,51 10,28" fill="${top}" stroke="${stroke}" stroke-width="2"/>
-                    <polygon points="10,28 50,51 50,97 10,74" fill="${left}" stroke="${stroke}" stroke-width="1"/>
-                    <polygon points="50,51 90,28 90,74 50,97" fill="${right}" stroke="${stroke}" stroke-width="1"/>
-                </svg>`;
+            } catch (e) {
+                alert('Не удалось сохранить проверку');
             }
-            document.getElementById('progressCubes').innerHTML = html;
         }
 
-        function updateProgress() {
-            const keys = [
-                ...THEORY_MODULES.map(m => m.folder),
-                ...TRAINER_MODULES.map(m => m.folder),
-                ...getAllHomeworkItems().map(m => m.key)
-            ];
-            const total = keys.length;
-            const doneSet = getDoneSet();
-            const doneCount = keys.filter(k => doneSet.has(k)).length;
-            const percent = total > 0 ? Math.round((doneCount / total) * 100) : 0;
-
-            document.getElementById('progressText').innerText = percent + '%';
-            document.getElementById('progressBar').style.width = percent + '%';
-            document.getElementById('progressMeta').innerText = `Пройдено и зачтено: ${doneCount} из ${total}`;
-            renderCubes(percent);
-        }
-
-        function applyState(data) {
-            state.permissions = data.permissions || null;
-            state.currentFocus = data.currentFocus || null;
-            state.completed = data.completed || [];
-            state.scores = data.scores || {};
-            state.role = data.role || (data.login === 'admin' ? 'admin' : 'student');
-            state.submissions = data.submissions || [];
-
-            document.body.classList.toggle('is-admin', state.role === 'admin');
-
-            updateProgress();
-            renderFocus();
-            renderSimpleGrid('theoryGrid', THEORY_MODULES);
-            renderSimpleGrid('trainersGrid', TRAINER_MODULES);
-            renderHomeworkFolders();
-            renderStats();
-            renderReview();
+        function logout() {
+            localStorage.removeItem(SESSION_KEY);
+            location.reload();
         }
 
         function switchTab(tabName, el) {
             document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-            document.getElementById(`tab-${tabName}`).classList.add('active');
+            const target = document.getElementById('tab-' + tabName);
+            if (target) target.classList.add('active');
             if (el) el.classList.add('active');
         }
 
-        function displayDailyWord() {
-            const now = new Date();
-            const msk = new Date(now.toLocaleDateString('en-US', { timeZone: 'Europe/Moscow' }));
-            const dayId = msk.getFullYear() * 10000 + (msk.getMonth() + 1) * 100 + msk.getDate();
-            const item = DAILY_WORDS[dayId % DAILY_WORDS.length];
-            document.getElementById('dailyWord').innerHTML = item.word;
-            document.getElementById('dailyWordDesc').innerHTML = item.desc;
-        }
+        (async function init() {
+            renderDailyWord();
+            renderFocus();
+            renderCatalogs();
+            renderProgress();
 
-        async function handleLogin() {
-            const login = document.getElementById('loginInput').value.trim();
-            const pass = document.getElementById('passInput').value;
-            const err = document.getElementById('authError');
-            const btn = document.getElementById('loginBtn');
-            if (!login || !pass) { err.innerText = 'Заполните все поля'; err.style.display = 'block'; return; }
-
-            btn.disabled = true; btn.innerText = 'Проверка...'; err.style.display = 'none';
-            try {
-                const res = await fetch(`${SCRIPT_URL}?action=login&login=${encodeURIComponent(login)}&password=${encodeURIComponent(pass)}`);
-                const data = await res.json();
-                if (data.status === 'success') {
-                    const session = { login, password: pass, ...data };
-                    localStorage.setItem('student_session', JSON.stringify(session));
-                    initSession(session);
-                } else {
-                    err.innerText = data.message || 'Ошибка входа'; err.style.display = 'block';
-                }
-            } catch (e) {
-                err.innerText = 'Ошибка соединения с сервером'; err.style.display = 'block';
-            } finally {
-                btn.disabled = false; btn.innerText = 'Войти';
+            const rawSession = localStorage.getItem(SESSION_KEY);
+            if (!rawSession) {
+                document.getElementById('authOverlay').style.display = 'flex';
+                return;
             }
-        }
 
-        function initSession(data) {
-            document.getElementById('authOverlay').style.display = 'none';
-            document.getElementById('userPanel').style.display = 'flex';
-            const name = data.name || data.login || 'Ученик';
-            document.getElementById('studentNameDisplay').innerText = name;
-            const first = name.split(' ')[0];
-            document.getElementById('welcomeName').innerText = first;
-            document.getElementById('userAvatar').innerText = first.charAt(0).toUpperCase();
-            applyState(data);
-        }
-
-        function logout() { localStorage.removeItem('student_session'); location.reload(); }
-
-        async function refreshSession(login, pass) {
             try {
-                const res = await fetch(`${SCRIPT_URL}?action=login&login=${encodeURIComponent(login)}&password=${encodeURIComponent(pass)}`);
+                const session = JSON.parse(rawSession);
+                const url = `${SCRIPT_URL}?action=login&login=${encodeURIComponent(session.login)}&password=${encodeURIComponent(session.password)}`;
+                const res = await fetch(url);
                 const data = await res.json();
                 if (data.status === 'success') {
-                    const updated = { login, password: pass, ...data };
-                    localStorage.setItem('student_session', JSON.stringify(updated));
-                    initSession(updated);
-                }
-            } catch (e) {}
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            displayDailyWord();
-            applyState({});
-
-            const saved = localStorage.getItem('student_session');
-            if (saved) {
-                try {
-                    const session = JSON.parse(saved);
-                    initSession(session);
-                    if (session.login && session.password) refreshSession(session.login, session.password);
-                } catch (e) {
+                    applySessionData(data, session.login);
+                } else {
                     document.getElementById('authOverlay').style.display = 'flex';
                 }
-            } else {
+            } catch (e) {
                 document.getElementById('authOverlay').style.display = 'flex';
             }
-        });
+        })();
     </script>
 </body>
 </html>
