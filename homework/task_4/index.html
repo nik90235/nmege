@@ -228,15 +228,32 @@
                 .join('');
         }
 
+        function extractAnswerFromText(text) {
+            const match = String(text ?? '').match(/Ответ\s*:\s*([0-9,\s]+)/i);
+            return match ? normalizeDigits(match[1]) : '';
+        }
+
         async function loadAnswerKeys() {
             try {
                 const res = await fetch(`${EXPLANATIONS_URL}?v=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) return;
                 const data = await res.json();
-                if (data && data.answers && typeof data.answers === 'object') {
+                autoGradeState.maxScorePerQuestion = Number(data.maxScorePerQuestion) || 1;
+
+                if (data && data.answers && typeof data.answers === 'object' && Object.keys(data.answers).length > 0) {
                     autoGradeState.answers = data.answers;
-                    autoGradeState.maxScorePerQuestion = Number(data.maxScorePerQuestion) || 1;
                     autoGradeState.loaded = true;
+                    return;
+                }
+
+                if (data && data.questions && typeof data.questions === 'object') {
+                    const parsed = {};
+                    for (const [qNum, text] of Object.entries(data.questions)) {
+                        const ans = extractAnswerFromText(text);
+                        if (ans) parsed[String(qNum).trim()] = ans;
+                    }
+                    autoGradeState.answers = parsed;
+                    autoGradeState.loaded = Object.keys(parsed).length > 0;
                 }
             } catch (err) {
                 console.warn('Ключи автопроверки не загрузились:', err);
@@ -245,9 +262,11 @@
 
         function computePreliminaryScore(answers) {
             const inputs = document.querySelectorAll('.answer-input');
-            const maxScore = inputs.length * autoGradeState.maxScorePerQuestion;
+            const keyCount = Object.keys(autoGradeState.answers).length;
+            const totalQuestions = keyCount || inputs.length;
+            const maxScore = totalQuestions * autoGradeState.maxScorePerQuestion;
 
-            if (!autoGradeState.loaded) {
+            if (!autoGradeState.loaded || !keyCount) {
                 return {
                     preliminaryScore: null,
                     maxScore,
@@ -328,6 +347,7 @@
             try {
                 const res = await fetch(SCRIPT_URL, {
                     method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         action: 'submit_homework',
                         login: session.login,
