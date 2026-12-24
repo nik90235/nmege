@@ -262,6 +262,11 @@
             padding: 9px 16px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
         }
         .btn-grade:hover { background: var(--orange-dark); }
+        .btn-exp {
+            background: var(--blue-soft); color: var(--blue); border: none; border-radius: 10px;
+            padding: 9px 14px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+        }
+        .btn-exp:hover { background: var(--blue); color: #FFF; }
 
         .tab-content { display: none; }
         .tab-content.active { display: block; }
@@ -530,6 +535,48 @@
         const SESSION_KEY = 'nm_ege_session';
         const CACHE_KEY = 'nm_ege_cache';
         const ALLOWED_TABS = ['main', 'theory', 'trainers', 'homework', 'stats', 'review'];
+
+        const explanationCache = new Map();
+
+        async function loadExplanations(moduleKey) {
+            if (!moduleKey) return null;
+            if (explanationCache.has(moduleKey)) return explanationCache.get(moduleKey);
+            try {
+                const res = await fetch(`data/explanations/${encodeURIComponent(moduleKey)}.json`, { cache: 'no-store' });
+                if (!res.ok) return null;
+                const data = await res.json();
+                explanationCache.set(moduleKey, data);
+                return data;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function toggleSubmissionExplanations(subId, moduleKey) {
+            const box = document.getElementById('exp-' + subId);
+            if (!box) return;
+            if (box.dataset.open === '1') {
+                box.style.display = 'none';
+                box.dataset.open = '0';
+                return;
+            }
+            box.style.display = 'block';
+            box.dataset.open = '1';
+            if (box.dataset.loaded === '1') return;
+
+            box.textContent = 'Загрузка пояснений...';
+            const data = await loadExplanations(moduleKey);
+            const questions = data && data.questions ? data.questions : null;
+            if (!questions) {
+                box.textContent = 'Файл пояснений для этого модуля не найден.';
+                return;
+            }
+            const lines = Object.keys(questions)
+                .sort((a, b) => Number(a) - Number(b))
+                .map(qNum => `№${qNum}: ${questions[qNum]}`);
+            box.textContent = lines.join('\n\n');
+            box.dataset.loaded = '1';
+        }
 
         const THEORY_MODULES = [
             { folder: 'udareniya-dict', task: 'Задание 4', name: 'Словарь ударений', desc: 'Орфоэпические нормы ФИПИ с примерами.', cta: 'Открыть теорию', accent: 'blue', href: 'theory/udareniya/' }
@@ -838,9 +885,10 @@
 
             container.innerHTML = submissions.map(sub => {
                 const subId = escapeHtml(sub.submissionId || sub.id || '');
-                const student = escapeHtml(sub.studentName || sub.login || 'Ученик');
-                const moduleTitle = escapeHtml(sub.moduleTitle || getModuleTitle(sub.moduleKey || ''));
-                const submittedAt = sub.submittedAt ? escapeHtml(sub.submittedAt) : '';
+                const moduleKey = String(sub.moduleKey || '');
+                const student = escapeHtml(sub.studentName || sub.student || sub.login || 'Ученик');
+                const moduleTitle = escapeHtml(sub.moduleTitle || sub.module || getModuleTitle(moduleKey));
+                const submittedAt = sub.submittedAt || sub.createdAt ? escapeHtml(sub.submittedAt || sub.createdAt) : '';
                 const answersPreview = escapeHtml(formatAnswersPreview(sub.answers));
                 const scoreVal = sub.score !== undefined && sub.score !== null ? escapeHtml(sub.score) : '';
                 const commentVal = sub.comment ? escapeHtml(sub.comment) : '';
@@ -870,12 +918,18 @@
                                 >
                                 <button
                                     type="button"
+                                    class="btn-exp"
+                                    onclick="toggleSubmissionExplanations('${subId}', '${escapeHtml(moduleKey)}')"
+                                >Пояснения</button>
+                                <button
+                                    type="button"
                                     id="btn-grade-${subId}"
                                     class="btn-grade"
                                     onclick="gradeSubmission('${subId}')"
                                 >Сохранить</button>
                             </div>
                         </div>
+                        <div id="exp-${subId}" class="submission-answers" data-open="0" data-loaded="0" style="display:none;"></div>
                     </div>
                 `;
             }).join('');
