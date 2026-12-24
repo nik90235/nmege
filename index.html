@@ -560,7 +560,7 @@
             const isDone = Array.isArray(completed) && completed.includes(moduleKey);
             const pending = (reviews || []).find(r => r.moduleKey === moduleKey && !r.published);
             if (pending) {
-                return { text: `На проверке (${sessionLogin || 'ученик'})`, tone: 'pending' };
+                return { text: 'На проверке', tone: 'pending' };
             }
             if (isDone) {
                 return { text: 'Проверено', tone: 'done' };
@@ -610,30 +610,43 @@
 
         function renderFocus() {
             const f = state.currentFocus || {};
-            const theory = pickFocus('theory', f.theory);
-            const trainer = pickFocus('trainer', f.trainer || f.practice);
-            const hw = pickFocus('homework', f.homework);
+            const candidates = [
+                f.theory ? (() => {
+                    const m = THEORY_MODULES.find(x => x.folder === f.theory);
+                    return m && { role: 'Изучить теорию', task: m.task, name: m.name, desc: m.desc, cta: m.cta, accent: 'blue', href: m.href, key: m.folder, folder: m.folder };
+                })() : null,
+                (f.trainer || f.practice) ? (() => {
+                    const key = f.trainer || f.practice;
+                    const m = TRAINER_MODULES.find(x => x.folder === key);
+                    return m && { role: 'Закрепить навык', task: m.task, name: m.name, desc: m.desc, cta: m.cta, accent: 'orange', href: m.href, key: m.folder, folder: m.folder };
+                })() : null,
+                f.homework ? (() => {
+                    const m = getAllHomeworkItems().find(x => x.key === f.homework || x.folder === f.homework);
+                    return m && { role: 'Проверить себя', task: m.badge, name: m.name, desc: m.desc, cta: m.cta, accent: 'blue', href: m.href, key: m.key, folder: m.folder };
+                })() : null
+            ].filter(Boolean);
 
-            const cards = [
-                { role: 'Изучить теорию', task: theory.task, name: theory.name, desc: theory.desc, cta: theory.cta, accent: 'blue', href: theory.href, key: theory.folder, folder: theory.folder },
-                { role: 'Закрепить навык', task: trainer.task, name: trainer.name, desc: trainer.desc, cta: trainer.cta, accent: 'orange', href: trainer.href, key: trainer.folder, folder: trainer.folder },
-                { role: 'Проверить себя', task: hw.badge, name: hw.name, desc: hw.desc, cta: hw.cta, accent: 'blue', href: hw.href, key: hw.key, folder: hw.folder }
-            ];
+            const visibleCards = state.permissions
+                ? candidates.filter(c => isUnlocked(c.key, c.folder))
+                : candidates;
 
-            document.getElementById('focusGrid').innerHTML = cards.map(c => {
-                const locked = !isUnlocked(c.key, c.folder);
-                return `
-                    <a class="focus-card ${locked ? 'locked' : ''}" data-accent="${c.accent}" href="${locked ? '#' : c.href}">
-                        <div class="focus-badge-row">
-                            <span class="focus-role">${c.role}</span>
-                            <span class="focus-task-num">${c.task}</span>
-                        </div>
-                        <div class="focus-title">${c.name}</div>
-                        <div class="focus-desc">${c.desc}</div>
-                        <div class="focus-cta"><span>${locked ? 'Доступ закрыт' : c.cta}</span><span>→</span></div>
-                    </a>
-                `;
-            }).join('');
+            const grid = document.getElementById('focusGrid');
+            if (!visibleCards.length) {
+                grid.innerHTML = '<div class="focus-card"><div class="focus-title">Пока нет назначенных материалов</div><div class="focus-desc">Откройте нужный раздел в боковом меню.</div></div>';
+                return;
+            }
+
+            grid.innerHTML = visibleCards.map(c => `
+                <a class="focus-card" data-accent="${c.accent}" href="${c.href}">
+                    <div class="focus-badge-row">
+                        <span class="focus-role">${c.role}</span>
+                        <span class="focus-task-num">${c.task}</span>
+                    </div>
+                    <div class="focus-title">${c.name}</div>
+                    <div class="focus-desc">${c.desc}</div>
+                    <div class="focus-cta"><span>${c.cta}</span><span>→</span></div>
+                </a>
+            `).join('');
         }
 
         function renderCatalogs() {
