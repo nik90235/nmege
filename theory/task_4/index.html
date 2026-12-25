@@ -185,7 +185,7 @@
             <a href="tel:+79274223559" class="brand-phone">+7 927 422 35 59</a>
         </div>
 
-        <a href="../../#theory" class="back-link">← Меню платформы</a>
+        <a href="../../" class="back-link">← Меню платформы</a>
 
         <div class="header">
             <h1>Задание 4. Орфоэпические нормы</h1>
@@ -210,7 +210,22 @@
             <span>+7 927 422 35 59</span>
         </div>
     </div>
+<script>
+    (function () {
+        const link = document.getElementById('backToMenuLink');
+        if (!link) return;
 
+        link.addEventListener('click', function (e) {
+            const sameOriginRef =
+                document.referrer &&
+                new URL(document.referrer).origin === window.location.origin;
+
+            if (window.history.length > 1 && sameOriginRef) {
+                e.preventDefault();
+                window.history.back();
+            }
+        });
+    })();
+</script>
 </body>
 </html>
-```[cite: 33]
