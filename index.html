@@ -244,8 +244,9 @@
         .status-pending { color: var(--orange); font-size: 12px; font-weight: 800; }
         .status-idle { color: var(--text-muted); font-size: 12px; font-weight: 700; }
 
-        /* --- ПОДПАПКИ В ДОМАШКАХ --- */
-        .hw-folders { display: flex; flex-direction: column; gap: 14px; }
+        /* --- ПОДПАПКИ В ДОМАШКАХ И ПРОВЕРКЕ --- */
+        .hw-folders,
+        .student-folders { display: flex; flex-direction: column; gap: 14px; }
         .hw-folder {
             background: var(--surface); border: 1px solid var(--border);
             border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-sm);
@@ -257,15 +258,24 @@
             transition: background 0.2s ease;
         }
         .hw-folder-header:hover { background: var(--bg); }
-        .hw-folder-left { display: flex; align-items: center; gap: 12px; }
+        .hw-folder-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
         .hw-folder-badge {
             font-size: 11px; font-weight: 800; text-transform: uppercase;
             padding: 5px 10px; border-radius: 7px;
             background: var(--orange-soft); color: var(--orange);
         }
+        .student-folder-badge {
+            font-size: 11px; font-weight: 800; text-transform: uppercase;
+            padding: 5px 10px; border-radius: 7px;
+            background: var(--blue-soft); color: var(--blue);
+        }
+        .student-pending-pill {
+            background: var(--orange-soft); color: var(--orange);
+            padding: 3px 9px; border-radius: 8px; font-size: 12px; font-weight: 800;
+        }
         .hw-folder-title { font-size: 16px; font-weight: 800; color: var(--text); }
-        .hw-folder-meta { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: var(--text-muted); }
-        .hw-chevron { transition: transform 0.2s ease; }
+        .hw-folder-meta { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: var(--text-muted); flex-wrap: wrap; }
+        .hw-chevron { transition: transform 0.2s ease; flex-shrink: 0; }
         .hw-folder.open .hw-chevron { transform: rotate(180deg); }
         .hw-folder-body {
             display: none; padding: 0 22px 22px; border-top: 1px solid #F1F5F9; padding-top: 16px;
@@ -274,6 +284,15 @@
         .hw-folder.locked .hw-folder-header { opacity: 0.65; cursor: not-allowed; }
 
         /* --- ПРОВЕРКА ДЗ --- */
+        .review-toolbar {
+            display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center;
+        }
+        .review-search {
+            flex: 1; min-width: 220px; padding: 10px 14px;
+            border: 1px solid var(--border); border-radius: 12px;
+            background: var(--surface); font-family: inherit; font-size: 13px; outline: none;
+        }
+        .review-search:focus { border-color: var(--blue); }
         .review-list { display: flex; flex-direction: column; gap: 14px; }
         .review-item {
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
@@ -572,9 +591,9 @@
         <div id="tab-review" class="tab-content">
             <div class="section-top" style="margin-bottom: 20px;">
                 <h2 class="section-header">Проверка домашних работ</h2>
-                <span class="section-sub">Выставление баллов и комментариев ученикам</span>
+                <span class="section-sub">Папки по ученикам, выставление баллов и комментариев</span>
             </div>
-            <div class="review-list" id="reviewList"></div>
+            <div id="reviewList"></div>
         </div>
     </main>
 
@@ -585,6 +604,9 @@
         const ALLOWED_TABS = ['main', 'theory', 'trainers', 'homework', 'stats', 'review'];
 
         const explanationCache = new Map();
+        let reviewSearchQuery = '';
+        const openStudentFolders = new Set();
+        let studentFoldersInitialized = false;
 
         async function loadExplanations(moduleKey) {
             if (!moduleKey) return null;
@@ -691,11 +713,15 @@
             const submittedAt = sub.submittedAt !== undefined ? sub.submittedAt : (sub.createdAt || sub.created_at);
             const draftReview = parseListField(sub.draftReview !== undefined ? sub.draftReview : sub.draft_review_json);
             const review = parseListField(sub.review !== undefined ? sub.review : sub.review_json);
+            const login = String(sub.login || '').trim();
+            const studentKey = String(sub.studentKey || login || studentName || 'unknown').trim().toLowerCase();
 
             return {
                 ...sub,
                 id: sub.id || sub.submissionId || '',
                 submissionId: sub.submissionId || sub.id || '',
+                login,
+                studentKey,
                 moduleKey: moduleKey || '',
                 moduleTitle: moduleTitle || '',
                 studentName: studentName || '',
@@ -1018,9 +1044,97 @@
             return key;
         }
 
+        function isSubmissionUnchecked(sub) {
+            const hasScore = sub.score !== undefined && sub.score !== null && String(sub.score).trim() !== '';
+            return !(hasScore && sub.published === true);
+        }
+
+        function getStudentFolderDomId(key) {
+            return 'student-folder-' + encodeURIComponent(String(key || 'unknown'));
+        }
+
+        function toggleStudentFolder(key) {
+            const normKey = String(key || 'unknown');
+            if (openStudentFolders.has(normKey)) {
+                openStudentFolders.delete(normKey);
+            } else {
+                openStudentFolders.add(normKey);
+            }
+            const el = document.getElementById(getStudentFolderDomId(normKey));
+            if (el) el.classList.toggle('open', openStudentFolders.has(normKey));
+        }
+
+        function setAllStudentFolders(open) {
+            const folders = document.querySelectorAll('#reviewList .student-folder');
+            folders.forEach(el => {
+                const key = decodeURIComponent(el.dataset.studentKey || '');
+                if (open) openStudentFolders.add(key);
+                else openStudentFolders.delete(key);
+                el.classList.toggle('open', open);
+            });
+        }
+
+        function renderReviewCard(sub) {
+            const subId = escapeHtml(sub.submissionId || sub.id || '');
+            const moduleKey = String(sub.moduleKey || '');
+            const moduleTitle = escapeHtml(sub.moduleTitle || sub.module || getModuleTitle(moduleKey));
+            const submittedAt = sub.submittedAt || sub.createdAt ? escapeHtml(sub.submittedAt || sub.createdAt) : '';
+            const scoreVal = sub.score !== undefined && sub.score !== null ? escapeHtml(sub.score) : '';
+            const commentVal = sub.comment ? escapeHtml(sub.comment) : '';
+            const badgeHtml = renderAutoScoreBadge(sub);
+            const answersHtml = renderAnswersBreakdown(sub);
+            const statusText = isSubmissionUnchecked(sub) ? 'На проверке' : 'Проверено';
+            const statusClass = isSubmissionUnchecked(sub) ? 'status-pending' : 'status-done';
+
+            return `
+                <div class="review-item submission-card">
+                    <div class="review-top">
+                        <div class="review-body">
+                            <div class="review-meta"><span class="${statusClass}">${statusText}</span>${submittedAt ? ' · ' + submittedAt : ''}</div>
+                            <div class="review-title">${moduleTitle}${badgeHtml}</div>
+                            ${answersHtml}
+                        </div>
+                        <div class="review-controls">
+                            <input
+                                type="text"
+                                id="score-${subId}"
+                                class="score-input"
+                                placeholder="Балл"
+                                value="${scoreVal}"
+                            >
+                            <input
+                                type="text"
+                                id="comment-${subId}"
+                                class="comment-input"
+                                placeholder="Комментарий"
+                                value="${commentVal}"
+                            >
+                            <button
+                                type="button"
+                                class="btn-exp"
+                                onclick="toggleSubmissionExplanations('${subId}', '${escapeHtml(moduleKey)}')"
+                            >Пояснения</button>
+                            <button
+                                type="button"
+                                id="btn-grade-${subId}"
+                                class="btn-grade"
+                                onclick="gradeSubmission('${subId}')"
+                            >Сохранить</button>
+                        </div>
+                    </div>
+                    <div id="exp-${subId}" class="submission-answers" data-open="0" data-loaded="0" style="display:none;"></div>
+                </div>
+            `;
+        }
+
         function renderReviewList() {
             const container = document.getElementById('reviewList');
             if (!container) return;
+
+            const activeSearch = document.querySelector('#reviewList .review-search');
+            const hadFocus = Boolean(activeSearch && document.activeElement === activeSearch);
+            const selStart = hadFocus ? activeSearch.selectionStart : null;
+            const selEnd = hadFocus ? activeSearch.selectionEnd : null;
 
             const submissions = Array.isArray(state.submissions) ? state.submissions.map(normalizeSubmission) : [];
             if (!submissions.length) {
@@ -1028,57 +1142,98 @@
                 return;
             }
 
-            container.innerHTML = submissions.map(sub => {
-                const subId = escapeHtml(sub.submissionId || sub.id || '');
-                const moduleKey = String(sub.moduleKey || '');
-                const student = escapeHtml(sub.studentName || sub.student || sub.login || 'Ученик');
-                const moduleTitle = escapeHtml(sub.moduleTitle || sub.module || getModuleTitle(moduleKey));
-                const submittedAt = sub.submittedAt || sub.createdAt ? escapeHtml(sub.submittedAt || sub.createdAt) : '';
-                const scoreVal = sub.score !== undefined && sub.score !== null ? escapeHtml(sub.score) : '';
-                const commentVal = sub.comment ? escapeHtml(sub.comment) : '';
-                const badgeHtml = renderAutoScoreBadge(sub);
-                const answersHtml = renderAnswersBreakdown(sub);
+            const groups = new Map();
+            for (const sub of submissions) {
+                const key = String(sub.studentKey || sub.login || sub.studentName || 'unknown').toLowerCase();
+                const name = String(sub.studentName || sub.student || sub.login || 'Ученик').trim();
+                const login = String(sub.login || '').trim();
+                const title = login && login.toLowerCase() !== name.toLowerCase() ? `${name} (${login})` : name;
+
+                if (!groups.has(key)) {
+                    groups.set(key, { key, title, items: [] });
+                }
+                groups.get(key).items.push(sub);
+            }
+
+            const orderedGroups = [...groups.values()].sort((a, b) => {
+                const aPending = a.items.some(isSubmissionUnchecked);
+                const bPending = b.items.some(isSubmissionUnchecked);
+                if (aPending !== bPending) return aPending ? -1 : 1;
+                return a.title.localeCompare(b.title, 'ru');
+            });
+
+            if (!studentFoldersInitialized) {
+                orderedGroups.forEach((g, idx) => {
+                    if (g.items.some(isSubmissionUnchecked) || idx === 0) {
+                        openStudentFolders.add(g.key);
+                    }
+                });
+                studentFoldersInitialized = true;
+            }
+
+            const q = reviewSearchQuery.trim().toLowerCase();
+            const filtered = orderedGroups.filter(g =>
+                !q || g.title.toLowerCase().includes(q) || g.key.toLowerCase().includes(q)
+            );
+
+            const toolbarHtml = `
+                <div class="review-toolbar">
+                    <input
+                        type="search"
+                        class="review-search"
+                        placeholder="Поиск ученика по имени или логину..."
+                        value="${escapeHtml(reviewSearchQuery)}"
+                        oninput="reviewSearchQuery = this.value; renderReviewList();"
+                    >
+                    <button type="button" class="btn-exp" onclick="setAllStudentFolders(true)">Развернуть все</button>
+                    <button type="button" class="btn-exp" onclick="setAllStudentFolders(false)">Свернуть все</button>
+                </div>
+            `;
+
+            if (!filtered.length) {
+                container.innerHTML = toolbarHtml + '<div class="review-item"><div class="review-meta">Ученики по запросу не найдены</div></div>';
+                return;
+            }
+
+            const foldersHtml = filtered.map(group => {
+                const pendingCount = group.items.filter(isSubmissionUnchecked).length;
+                const isOpen = openStudentFolders.has(group.key);
+                const encodedKey = encodeURIComponent(group.key);
+                const pendingPill = pendingCount > 0
+                    ? `<span class="student-pending-pill">Не проверено: ${pendingCount}</span>`
+                    : `<span class="status-done">✓ Всё проверено</span>`;
 
                 return `
-                    <div class="review-item submission-card">
-                        <div class="review-top">
-                            <div class="review-body">
-                                <div class="review-meta">${student}${submittedAt ? ' · ' + submittedAt : ''}</div>
-                                <div class="review-title">${moduleTitle}${badgeHtml}</div>
-                                ${answersHtml}
+                    <div class="hw-folder student-folder ${isOpen ? 'open' : ''}" id="${getStudentFolderDomId(group.key)}" data-student-key="${encodedKey}">
+                        <button type="button" class="hw-folder-header" onclick="toggleStudentFolder(decodeURIComponent('${encodedKey}'))">
+                            <div class="hw-folder-left">
+                                <span class="student-folder-badge">Ученик</span>
+                                <span class="hw-folder-title">${escapeHtml(group.title)}</span>
                             </div>
-                            <div class="review-controls">
-                                <input
-                                    type="text"
-                                    id="score-${subId}"
-                                    class="score-input"
-                                    placeholder="Балл"
-                                    value="${scoreVal}"
-                                >
-                                <input
-                                    type="text"
-                                    id="comment-${subId}"
-                                    class="comment-input"
-                                    placeholder="Комментарий"
-                                    value="${commentVal}"
-                                >
-                                <button
-                                    type="button"
-                                    class="btn-exp"
-                                    onclick="toggleSubmissionExplanations('${subId}', '${escapeHtml(moduleKey)}')"
-                                >Пояснения</button>
-                                <button
-                                    type="button"
-                                    id="btn-grade-${subId}"
-                                    class="btn-grade"
-                                    onclick="gradeSubmission('${subId}')"
-                                >Сохранить</button>
+                            <div class="hw-folder-meta">
+                                ${pendingPill}
+                                <span>Работ: ${group.items.length}</span>
+                                <svg class="hw-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
                             </div>
+                        </button>
+                        <div class="hw-folder-body">
+                            <div class="review-list">${group.items.map(renderReviewCard).join('')}</div>
                         </div>
-                        <div id="exp-${subId}" class="submission-answers" data-open="0" data-loaded="0" style="display:none;"></div>
                     </div>
                 `;
             }).join('');
+
+            container.innerHTML = toolbarHtml + `<div class="student-folders">${foldersHtml}</div>`;
+
+            if (hadFocus) {
+                const nextInput = document.querySelector('#reviewList .review-search');
+                if (nextInput) {
+                    nextInput.focus();
+                    if (selStart !== null && selEnd !== null) {
+                        nextInput.setSelectionRange(selStart, selEnd);
+                    }
+                }
+            }
         }
 
         function renderStats() {
